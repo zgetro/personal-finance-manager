@@ -29,7 +29,10 @@ export function ProgressBar({
             aria-valuemax={100}
         >
             <div
-                className={cn('h-full rounded-full transition-all', color ?? tone)}
+                className={cn(
+                    'h-full rounded-full transition-all',
+                    color ?? tone,
+                )}
                 style={{ width: `${clamped}%` }}
             />
         </div>

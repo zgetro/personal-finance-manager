@@ -147,8 +147,8 @@ export default function BudgetsIndex({
                             Budgets
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Track planned spending per category or member.
-                            Only verified transactions count towards a budget.
+                            Track planned spending per category or member. Only
+                            verified transactions count towards a budget.
                         </p>
                     </div>
 
@@ -167,10 +167,7 @@ export default function BudgetsIndex({
                                 </DialogDescription>
                             </DialogHeader>
 
-                            <form
-                                onSubmit={submitCreate}
-                                className="space-y-4"
-                            >
+                            <form onSubmit={submitCreate} className="space-y-4">
                                 <div className="grid gap-2">
                                     <Label htmlFor="budget-name">Name</Label>
                                     <Input
@@ -286,9 +283,7 @@ export default function BudgetsIndex({
                                         </Label>
                                         <Select
                                             id="budget-category"
-                                            value={
-                                                createForm.data.category_id
-                                            }
+                                            value={createForm.data.category_id}
                                             onChange={(event) =>
                                                 createForm.setData(
                                                     'category_id',
@@ -384,7 +379,9 @@ export default function BudgetsIndex({
                             baseCurrency,
                         )}
                         icon={PiggyBank}
-                        tone={totalSpent > totalBudget ? 'negative' : 'positive'}
+                        tone={
+                            totalSpent > totalBudget ? 'negative' : 'positive'
+                        }
                     />
                 </div>
 
@@ -394,7 +391,10 @@ export default function BudgetsIndex({
                         title="No budgets yet"
                         description="Set a monthly cap for a category and watch your verified spending against it."
                         action={
-                            <Button onClick={() => setCreateOpen(true)} size="sm">
+                            <Button
+                                onClick={() => setCreateOpen(true)}
+                                size="sm"
+                            >
                                 Create your first budget
                             </Button>
                         }
@@ -536,10 +536,7 @@ export default function BudgetsIndex({
                                 id="edit-budget-name"
                                 value={editForm.data.name}
                                 onChange={(event) =>
-                                    editForm.setData(
-                                        'name',
-                                        event.target.value,
-                                    )
+                                    editForm.setData('name', event.target.value)
                                 }
                             />
                             <InputError message={editForm.errors.name} />
@@ -561,9 +558,7 @@ export default function BudgetsIndex({
                                         )
                                     }
                                 />
-                                <InputError
-                                    message={editForm.errors.amount}
-                                />
+                                <InputError message={editForm.errors.amount} />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="edit-budget-period">
@@ -626,9 +621,7 @@ export default function BudgetsIndex({
                                         )
                                     }
                                 />
-                                <InputError
-                                    message={editForm.errors.ends_on}
-                                />
+                                <InputError message={editForm.errors.ends_on} />
                             </div>
                         </div>
 

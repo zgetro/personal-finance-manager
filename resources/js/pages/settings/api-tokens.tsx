@@ -155,9 +155,7 @@ export default function ApiTokensSettings({
                                         }
                                         placeholder="Mobile app"
                                     />
-                                    <InputError
-                                        message={form.errors.name}
-                                    />
+                                    <InputError message={form.errors.name} />
                                 </div>
 
                                 <div className="space-y-2">

@@ -288,9 +288,7 @@ export default function AccountShow({
                                 <dd>{account.currency_code}</dd>
                             </div>
                             <div>
-                                <dt className="text-muted-foreground">
-                                    Owner
-                                </dt>
+                                <dt className="text-muted-foreground">Owner</dt>
                                 <dd>{account.member}</dd>
                             </div>
                             <div>

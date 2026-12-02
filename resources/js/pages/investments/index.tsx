@@ -152,7 +152,8 @@ export default function InvestmentsIndex({
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             Manual and imported holdings with dated valuations.
-                            Investment movement never inflates income or expenses.
+                            Investment movement never inflates income or
+                            expenses.
                         </p>
                     </div>
 
@@ -167,15 +168,12 @@ export default function InvestmentsIndex({
                             <DialogHeader>
                                 <DialogTitle>Add a holding</DialogTitle>
                                 <DialogDescription>
-                                    Values are stored in integer minor units with
-                                    the original currency.
+                                    Values are stored in integer minor units
+                                    with the original currency.
                                 </DialogDescription>
                             </DialogHeader>
 
-                            <form
-                                onSubmit={submitCreate}
-                                className="space-y-4"
-                            >
+                            <form onSubmit={submitCreate} className="space-y-4">
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="grid gap-2">
                                         <Label htmlFor="holding-name">
@@ -299,9 +297,7 @@ export default function InvestmentsIndex({
                                             placeholder="10"
                                         />
                                         <InputError
-                                            message={
-                                                createForm.errors.quantity
-                                            }
+                                            message={createForm.errors.quantity}
                                         />
                                     </div>
                                     <div className="grid gap-2">
@@ -321,9 +317,7 @@ export default function InvestmentsIndex({
                                             placeholder="0.00"
                                         />
                                         <InputError
-                                            message={
-                                                createForm.errors.avg_cost
-                                            }
+                                            message={createForm.errors.avg_cost}
                                         />
                                     </div>
                                     <div className="grid gap-2">
@@ -442,14 +436,19 @@ export default function InvestmentsIndex({
                     />
                     <StatCard
                         label="Unrealised gain / loss"
-                        value={formatMoney(totals.gain_loss_minor, baseCurrency)}
+                        value={formatMoney(
+                            totals.gain_loss_minor,
+                            baseCurrency,
+                        )}
                         icon={
                             totals.gain_loss_minor >= 0
                                 ? ArrowUpRight
                                 : ArrowDownRight
                         }
                         tone={
-                            totals.gain_loss_minor >= 0 ? 'positive' : 'negative'
+                            totals.gain_loss_minor >= 0
+                                ? 'positive'
+                                : 'negative'
                         }
                     />
                     <StatCard
@@ -465,7 +464,10 @@ export default function InvestmentsIndex({
                         title="No holdings yet"
                         description="Add a mutual fund, stock, fixed deposit or other asset to track its value over time."
                         action={
-                            <Button onClick={() => setCreateOpen(true)} size="sm">
+                            <Button
+                                onClick={() => setCreateOpen(true)}
+                                size="sm"
+                            >
                                 Add your first holding
                             </Button>
                         }
@@ -483,7 +485,9 @@ export default function InvestmentsIndex({
                                 <table className="w-full min-w-[720px] text-sm">
                                     <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                                         <tr>
-                                            <th className="px-4 py-3">Holding</th>
+                                            <th className="px-4 py-3">
+                                                Holding
+                                            </th>
                                             <th className="px-4 py-3">
                                                 Quantity
                                             </th>
@@ -518,7 +522,9 @@ export default function InvestmentsIndex({
                                                     </p>
                                                 </td>
                                                 <td className="px-4 py-3 text-muted-foreground">
-                                                    {formatNumber(asset.quantity)}
+                                                    {formatNumber(
+                                                        asset.quantity,
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-3 text-right font-medium tabular-nums">
                                                     {formatMoney(
@@ -623,9 +629,7 @@ export default function InvestmentsIndex({
                                         return (
                                             <div key={group.label}>
                                                 <div className="flex items-center justify-between text-sm">
-                                                    <span>
-                                                        {group.label}
-                                                    </span>
+                                                    <span>{group.label}</span>
                                                     <span className="font-medium tabular-nums">
                                                         {formatMoney(
                                                             group.value_minor,
@@ -692,9 +696,7 @@ export default function InvestmentsIndex({
                                     )
                                 }
                             />
-                            <InputError
-                                message={valuationForm.errors.value}
-                            />
+                            <InputError message={valuationForm.errors.value} />
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -714,15 +716,11 @@ export default function InvestmentsIndex({
                                     }
                                 />
                                 <InputError
-                                    message={
-                                        valuationForm.errors.valued_on
-                                    }
+                                    message={valuationForm.errors.valued_on}
                                 />
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="valuation-source">
-                                    Source
-                                </Label>
+                                <Label htmlFor="valuation-source">Source</Label>
                                 <Input
                                     id="valuation-source"
                                     value={valuationForm.data.source}

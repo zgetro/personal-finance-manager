@@ -66,7 +66,12 @@ type Paginator = {
     total: number;
 };
 
-type Option = { id: number; name: string; color?: string; currency_code?: string };
+type Option = {
+    id: number;
+    name: string;
+    color?: string;
+    currency_code?: string;
+};
 
 type Props = {
     transactions: Paginator;
@@ -230,9 +235,8 @@ export default function TransactionsIndex({
                                         Record a transaction
                                     </DialogTitle>
                                     <DialogDescription>
-                                        Manual entries are verified
-                                        immediately and added to the audit
-                                        trail.
+                                        Manual entries are verified immediately
+                                        and added to the audit trail.
                                     </DialogDescription>
                                 </DialogHeader>
 
@@ -284,9 +288,7 @@ export default function TransactionsIndex({
                                                 ))}
                                             </Select>
                                             <InputError
-                                                message={
-                                                    form.errors.account_id
-                                                }
+                                                message={form.errors.account_id}
                                             />
                                         </div>
                                     </div>
@@ -315,7 +317,8 @@ export default function TransactionsIndex({
                                                     .filter(
                                                         (account) =>
                                                             account.id.toString() !==
-                                                            form.data.account_id,
+                                                            form.data
+                                                                .account_id,
                                                     )
                                                     .map((account) => (
                                                         <option
@@ -375,8 +378,7 @@ export default function TransactionsIndex({
                                             />
                                             <InputError
                                                 message={
-                                                    form.errors
-                                                        .transaction_date
+                                                    form.errors.transaction_date
                                                 }
                                             />
                                         </div>
@@ -410,7 +412,9 @@ export default function TransactionsIndex({
                                                 </Label>
                                                 <Select
                                                     id="category_id"
-                                                    value={form.data.category_id}
+                                                    value={
+                                                        form.data.category_id
+                                                    }
                                                     onChange={(event) =>
                                                         form.setData(
                                                             'category_id',
@@ -546,7 +550,9 @@ export default function TransactionsIndex({
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => setShowFilters((value) => !value)}
+                                onClick={() =>
+                                    setShowFilters((value) => !value)
+                                }
                             >
                                 <Filter className="size-4" />
                                 Filters
@@ -597,10 +603,7 @@ export default function TransactionsIndex({
                             >
                                 <option value="">All accounts</option>
                                 {accounts.map((account) => (
-                                    <option
-                                        key={account.id}
-                                        value={account.id}
-                                    >
+                                    <option key={account.id} value={account.id}>
                                         {account.name}
                                     </option>
                                 ))}
@@ -654,10 +657,7 @@ export default function TransactionsIndex({
                             >
                                 <option value="">All types</option>
                                 {types.map((type) => (
-                                    <option
-                                        key={type.value}
-                                        value={type.value}
-                                    >
+                                    <option key={type.value} value={type.value}>
                                         {type.label}
                                     </option>
                                 ))}
@@ -871,7 +871,10 @@ export default function TransactionsIndex({
                                             </td>
                                             <td className="px-4 py-3 text-right">
                                                 <div className="flex justify-end gap-1">
-                                                    {!['verified', 'reconciled'].includes(
+                                                    {![
+                                                        'verified',
+                                                        'reconciled',
+                                                    ].includes(
                                                         transaction.status,
                                                     ) && (
                                                         <Button

@@ -26,7 +26,11 @@ import { index as importsIndex } from '@/routes/imports';
 import { index as investmentsIndex } from '@/routes/investments';
 import { index as transactionsIndex } from '@/routes/transactions';
 
-type SeriesRow = { label: string; income_minor: number; expenses_minor: number };
+type SeriesRow = {
+    label: string;
+    income_minor: number;
+    expenses_minor: number;
+};
 type AccountRow = {
     id: number;
     name: string;
@@ -86,7 +90,11 @@ type Props = {
         expenses_minor: number;
         net_minor: number;
         transaction_count: number;
-        previous: { income_minor: number; expenses_minor: number; net_minor: number };
+        previous: {
+            income_minor: number;
+            expenses_minor: number;
+            net_minor: number;
+        };
         currency_code: string;
         formatted: { income: string; expenses: string; net: string };
     };
@@ -184,9 +192,9 @@ export default function Dashboard({
                     >
                         <CircleAlert className="size-5 shrink-0" />
                         <span className="flex-1">
-                            <strong>{reviewCount} transaction(s)</strong>{' '}
-                            need review. AI and keyword suggestions are never
-                            posted automatically.
+                            <strong>{reviewCount} transaction(s)</strong> need
+                            review. AI and keyword suggestions are never posted
+                            automatically.
                         </span>
                         <ChevronRight className="size-4" />
                     </Link>
@@ -589,7 +597,9 @@ export default function Dashboard({
                                             'w-28 text-right text-sm font-medium tabular-nums',
                                             ['income', 'refund'].includes(
                                                 transaction.type,
-                                            ) || transaction.direction === 'credit'
+                                            ) ||
+                                                transaction.direction ===
+                                                    'credit'
                                                 ? 'text-emerald-600'
                                                 : 'text-foreground',
                                         )}

@@ -19,9 +19,12 @@ export function StatCard({
 }) {
     const tones = {
         default: 'bg-muted text-foreground',
-        positive: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-        negative: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
-        warning: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+        positive:
+            'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+        negative:
+            'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+        warning:
+            'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
         accent: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
     } as const;
 

@@ -267,9 +267,7 @@ export default function TransactionShow({
                             onSubmit={submit}
                             className="rounded-xl border bg-card p-5 shadow-sm"
                         >
-                            <h2 className="font-semibold">
-                                Edit transaction
-                            </h2>
+                            <h2 className="font-semibold">Edit transaction</h2>
                             <p className="text-sm text-muted-foreground">
                                 Corrections create an audit event and preserve
                                 the previous values.
@@ -322,9 +320,7 @@ export default function TransactionShow({
                                             )
                                         }
                                     />
-                                    <InputError
-                                        message={form.errors.amount}
-                                    />
+                                    <InputError message={form.errors.amount} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="transaction_date">
@@ -383,9 +379,7 @@ export default function TransactionShow({
                                         }
                                     >
                                         <option value="income">Income</option>
-                                        <option value="expense">
-                                            Expense
-                                        </option>
+                                        <option value="expense">Expense</option>
                                         <option value="transfer">
                                             Transfer
                                         </option>
@@ -407,9 +401,7 @@ export default function TransactionShow({
                                     </Select>
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="direction">
-                                        Direction
-                                    </Label>
+                                    <Label htmlFor="direction">Direction</Label>
                                     <Select
                                         id="direction"
                                         value={form.data.direction}
@@ -421,9 +413,7 @@ export default function TransactionShow({
                                         }
                                     >
                                         <option value="debit">Money out</option>
-                                        <option value="credit">
-                                            Money in
-                                        </option>
+                                        <option value="credit">Money in</option>
                                     </Select>
                                 </div>
                                 <div className="grid gap-2 sm:col-span-2">

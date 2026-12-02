@@ -122,8 +122,8 @@ export default function AccountsIndex({
                             <DialogHeader>
                                 <DialogTitle>Add an account</DialogTitle>
                                 <DialogDescription>
-                                    Never store internet banking passwords,
-                                    PINs or OTPs here.
+                                    Never store internet banking passwords, PINs
+                                    or OTPs here.
                                 </DialogDescription>
                             </DialogHeader>
 
@@ -185,7 +185,9 @@ export default function AccountsIndex({
                                                 </option>
                                             ))}
                                         </Select>
-                                        <InputError message={form.errors.type} />
+                                        <InputError
+                                            message={form.errors.type}
+                                        />
                                     </div>
                                 </div>
 
@@ -398,7 +400,9 @@ export default function AccountsIndex({
                                             </span>
                                             <div>
                                                 <Link
-                                                    href={show({ account: account.id })}
+                                                    href={show({
+                                                        account: account.id,
+                                                    })}
                                                     className="font-medium hover:underline"
                                                 >
                                                     {account.name}
@@ -456,7 +460,9 @@ export default function AccountsIndex({
                                             className="flex-1"
                                         >
                                             <Link
-                                                href={show({ account: account.id })}
+                                                href={show({
+                                                    account: account.id,
+                                                })}
                                             >
                                                 View ledger
                                             </Link>

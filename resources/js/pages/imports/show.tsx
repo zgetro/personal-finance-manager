@@ -1,5 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileSpreadsheet } from 'lucide-react';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    CheckCircle2,
+    FileSpreadsheet,
+} from 'lucide-react';
 import { StatusBadge } from '@/components/finance/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -161,7 +166,10 @@ export default function ImportShow({ batch, rows }: Props) {
                                 normalized ledger values.
                             </p>
                         </div>
-                        <Badge variant="outline" className="font-mono text-[10px]">
+                        <Badge
+                            variant="outline"
+                            className="font-mono text-[10px]"
+                        >
                             sha256 {batch.file_hash.slice(0, 12)}…
                         </Badge>
                     </div>
@@ -216,7 +224,8 @@ export default function ImportShow({ batch, rows }: Props) {
                                                 : 'No suggestion'}
                                         </td>
                                         <td className="px-4 py-3 text-right font-medium tabular-nums">
-                                            {row.normalized?.amount_minor != null
+                                            {row.normalized?.amount_minor !=
+                                            null
                                                 ? formatMoney(
                                                       row.normalized
                                                           .amount_minor,

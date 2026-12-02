@@ -124,7 +124,8 @@ export default function HouseholdSettings({
         householdForm.setData({
             ...householdForm.data,
             country_code: value,
-            currency_code: country?.currency ?? householdForm.data.currency_code,
+            currency_code:
+                country?.currency ?? householdForm.data.currency_code,
             timezone: country?.timezone ?? householdForm.data.timezone,
             financial_year_start_month: (
                 country?.fy_start ??
@@ -173,9 +174,7 @@ export default function HouseholdSettings({
                                     )
                                 }
                             />
-                            <InputError
-                                message={householdForm.errors.name}
-                            />
+                            <InputError message={householdForm.errors.name} />
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -201,9 +200,7 @@ export default function HouseholdSettings({
                                     ))}
                                 </Select>
                                 <InputError
-                                    message={
-                                        householdForm.errors.country_code
-                                    }
+                                    message={householdForm.errors.country_code}
                                 />
                             </div>
                             <div className="grid gap-2">
@@ -222,18 +219,13 @@ export default function HouseholdSettings({
                                     }
                                 >
                                     {currencies.map((currency) => (
-                                        <option
-                                            key={currency}
-                                            value={currency}
-                                        >
+                                        <option key={currency} value={currency}>
                                             {currency}
                                         </option>
                                     ))}
                                 </Select>
                                 <InputError
-                                    message={
-                                        householdForm.errors.currency_code
-                                    }
+                                    message={householdForm.errors.currency_code}
                                 />
                             </div>
                         </div>
@@ -255,10 +247,7 @@ export default function HouseholdSettings({
                                     }
                                 >
                                     {timezones.map((timezone) => (
-                                        <option
-                                            key={timezone}
-                                            value={timezone}
-                                        >
+                                        <option key={timezone} value={timezone}>
                                             {timezone}
                                         </option>
                                     ))}
@@ -286,10 +275,7 @@ export default function HouseholdSettings({
                                     }
                                 >
                                     {months.map((month, index) => (
-                                        <option
-                                            key={month}
-                                            value={index + 1}
-                                        >
+                                        <option key={month} value={index + 1}>
                                             {month}
                                         </option>
                                     ))}
@@ -352,8 +338,7 @@ export default function HouseholdSettings({
 
                                 {canManage &&
                                 member.role !== 'owner' &&
-                                member.user_id !==
-                                    undefined ? (
+                                member.user_id !== undefined ? (
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Select
                                             className="h-8 w-auto text-xs"
@@ -553,8 +538,7 @@ export default function HouseholdSettings({
                                             }
                                         >
                                             <Copy className="size-3.5" />
-                                            {copied ===
-                                            invitation.id.toString()
+                                            {copied === invitation.id.toString()
                                                 ? 'Copied'
                                                 : 'Copy link'}
                                         </Button>

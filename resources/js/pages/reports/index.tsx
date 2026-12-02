@@ -158,15 +158,17 @@ export default function ReportsIndex({
                             className="w-auto"
                             value={
                                 presets.find(
-                                    (preset) =>
-                                        preset.label === period.label,
+                                    (preset) => preset.label === period.label,
                                 )?.value ?? 'this_month'
                             }
                             onChange={(event) =>
                                 router.get(
                                     index().url,
                                     { preset: event.target.value },
-                                    { preserveState: true, preserveScroll: true },
+                                    {
+                                        preserveState: true,
+                                        preserveScroll: true,
+                                    },
                                 )
                             }
                         >
@@ -226,10 +228,7 @@ export default function ReportsIndex({
                     />
                     <StatCard
                         label="Net worth"
-                        value={formatMoney(
-                            netWorth.net_worth_minor,
-                            currency,
-                        )}
+                        value={formatMoney(netWorth.net_worth_minor, currency)}
                         hint="Assets + investments − liabilities"
                         icon={Wallet}
                         tone="accent"
@@ -243,8 +242,8 @@ export default function ReportsIndex({
                             Monthly cash flow
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            Verified income and expenses, last 6 months. Transfers
-                            and investments excluded.
+                            Verified income and expenses, last 6 months.
+                            Transfers and investments excluded.
                         </p>
 
                         <div className="mt-6 flex items-end justify-between gap-3">

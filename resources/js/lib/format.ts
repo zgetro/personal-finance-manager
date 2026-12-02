@@ -36,7 +36,10 @@ export function formatCompactMoney(minor: number, currency = 'INR'): string {
     return formatMoney(minor, currency);
 }
 
-export function percentChange(current: number, previous: number): number | null {
+export function percentChange(
+    current: number,
+    previous: number,
+): number | null {
     if (previous === 0) {
         return current === 0 ? 0 : null;
     }

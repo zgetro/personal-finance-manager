@@ -76,7 +76,8 @@ export default function PrivacySettings({
                             </p>
                             <p className="mt-1 text-emerald-800/90 dark:text-emerald-300">
                                 Everything stays on this server. Outbound
-                                telemetry is currently {outboundEnabled
+                                telemetry is currently{' '}
+                                {outboundEnabled
                                     ? 'enabled'
                                     : 'disabled at the platform level'}{' '}
                                 (kill switch). Banking credentials are never

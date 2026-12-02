@@ -97,9 +97,7 @@ export default function ImportsIndex({ batches, accounts }: Props) {
                                         </option>
                                     ))}
                                 </Select>
-                                <InputError
-                                    message={form.errors.account_id}
-                                />
+                                <InputError message={form.errors.account_id} />
                             </div>
 
                             <div className="grid gap-2">
@@ -117,9 +115,7 @@ export default function ImportsIndex({ batches, accounts }: Props) {
                                         )
                                     }
                                 />
-                                <InputError
-                                    message={form.errors.statement}
-                                />
+                                <InputError message={form.errors.statement} />
                                 <p className="text-xs text-muted-foreground">
                                     Maximum 10 MB. Files are stored privately
                                     and never sent to an external AI provider.
@@ -142,9 +138,9 @@ export default function ImportsIndex({ batches, accounts }: Props) {
                             </p>
                             <p className="mt-1">
                                 Date, description/narration, amount (negative
-                                for money out) or separate debit/credit
-                                columns, optional reference and balance. Header
-                                names are matched flexibly.
+                                for money out) or separate debit/credit columns,
+                                optional reference and balance. Header names are
+                                matched flexibly.
                             </p>
                         </div>
                     </section>

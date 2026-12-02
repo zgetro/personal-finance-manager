@@ -176,8 +176,7 @@ export default function Setup({ countries, currencies, defaults }: Props) {
                                     <Select
                                         id="fy"
                                         value={
-                                            form.data
-                                                .financial_year_start_month
+                                            form.data.financial_year_start_month
                                         }
                                         onChange={(event) =>
                                             form.setData(

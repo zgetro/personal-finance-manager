@@ -74,7 +74,8 @@ const priorityTone: Record<string, string> = {
 const statusTone: Record<string, string> = {
     active: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300',
     paused: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300',
-    completed: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300',
+    completed:
+        'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300',
 };
 
 export default function GoalsIndex({
@@ -178,10 +179,7 @@ export default function GoalsIndex({
                                 </DialogDescription>
                             </DialogHeader>
 
-                            <form
-                                onSubmit={submitCreate}
-                                className="space-y-4"
-                            >
+                            <form onSubmit={submitCreate} className="space-y-4">
                                 <div className="grid gap-2">
                                     <Label htmlFor="goal-name">Name</Label>
                                     <Input
@@ -237,8 +235,7 @@ export default function GoalsIndex({
                                         />
                                         <InputError
                                             message={
-                                                createForm.errors
-                                                    .target_amount
+                                                createForm.errors.target_amount
                                             }
                                         />
                                     </div>
@@ -430,7 +427,10 @@ export default function GoalsIndex({
                         title="No goals yet"
                         description="Create a savings goal and start tracking contributions towards it."
                         action={
-                            <Button onClick={() => setCreateOpen(true)} size="sm">
+                            <Button
+                                onClick={() => setCreateOpen(true)}
+                                size="sm"
+                            >
                                 Create your first goal
                             </Button>
                         }
@@ -620,10 +620,7 @@ export default function GoalsIndex({
                         </DialogDescription>
                     </DialogHeader>
 
-                    <form
-                        onSubmit={submitContribution}
-                        className="space-y-4"
-                    >
+                    <form onSubmit={submitContribution} className="space-y-4">
                         <div className="grid gap-2">
                             <Label htmlFor="contribution-amount">
                                 Amount ({contributing?.currency_code})
@@ -650,9 +647,7 @@ export default function GoalsIndex({
                             <Input
                                 id="contribution-date"
                                 type="date"
-                                value={
-                                    contributionForm.data.contributed_on
-                                }
+                                value={contributionForm.data.contributed_on}
                                 onChange={(event) =>
                                     contributionForm.setData(
                                         'contributed_on',
@@ -661,9 +656,7 @@ export default function GoalsIndex({
                                 }
                             />
                             <InputError
-                                message={
-                                    contributionForm.errors.contributed_on
-                                }
+                                message={contributionForm.errors.contributed_on}
                             />
                         </div>
 

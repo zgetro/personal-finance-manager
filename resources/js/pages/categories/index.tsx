@@ -1,12 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import {
-    Pencil,
-    Plus,
-    Sparkles,
-    Tags,
-    Trash2,
-    Wand2,
-} from 'lucide-react';
+import { Pencil, Plus, Sparkles, Tags, Trash2, Wand2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { EmptyState } from '@/components/finance/empty-state';
@@ -100,12 +93,15 @@ export default function CategoriesIndex({
     });
 
     const groups = useMemo(() => {
-        return categories.reduce<Record<string, Category[]>>((acc, category) => {
-            acc[category.type_label] = acc[category.type_label] ?? [];
-            acc[category.type_label].push(category);
+        return categories.reduce<Record<string, Category[]>>(
+            (acc, category) => {
+                acc[category.type_label] = acc[category.type_label] ?? [];
+                acc[category.type_label].push(category);
 
-            return acc;
-        }, {});
+                return acc;
+            },
+            {},
+        );
     }, [categories]);
 
     const submitCreate = (event: React.FormEvent) => {
@@ -338,108 +334,100 @@ export default function CategoriesIndex({
                         </div>
                     ) : (
                         <div className="divide-y">
-                            {Object.entries(groups).map(
-                                ([label, group]) => (
-                                    <div key={label} className="px-5 py-4">
-                                        <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                            {label}
-                                        </p>
-                                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                                            {group.map((category) => (
-                                                <div
-                                                    key={category.id}
-                                                    className={cn(
-                                                        'flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5',
-                                                        !category.is_active &&
-                                                            'opacity-60',
-                                                    )}
-                                                >
-                                                    <div className="flex min-w-0 items-center gap-3">
-                                                        <span
-                                                            className="size-3 shrink-0 rounded-full"
-                                                            style={{
-                                                                backgroundColor:
-                                                                    category.color,
-                                                            }}
-                                                        />
-                                                        <div className="min-w-0">
-                                                            <p className="flex items-center gap-2 truncate text-sm font-medium">
-                                                                {
-                                                                    category.name
-                                                                }
-                                                                {category.is_system && (
-                                                                    <Badge
-                                                                        variant="outline"
-                                                                        className="text-[10px]"
-                                                                    >
-                                                                        System
-                                                                    </Badge>
-                                                                )}
-                                                                {!category.is_active && (
-                                                                    <Badge
-                                                                        variant="secondary"
-                                                                        className="text-[10px]"
-                                                                    >
-                                                                        Inactive
-                                                                    </Badge>
-                                                                )}
-                                                            </p>
-                                                            <p className="text-xs text-muted-foreground">
-                                                                {
-                                                                    category.transactions_count
-                                                                }{' '}
-                                                                transaction(s)
-                                                            </p>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex items-center gap-1">
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            onClick={() =>
-                                                                openEdit(
-                                                                    category,
-                                                                )
-                                                            }
-                                                            aria-label={`Edit ${category.name}`}
-                                                        >
-                                                            <Pencil className="size-4" />
-                                                        </Button>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="text-rose-600 hover:text-rose-700"
-                                                            onClick={() => {
-                                                                if (
-                                                                    window.confirm(
-                                                                        `Delete ${category.name}? If it is in use it will be deactivated instead.`,
-                                                                    )
-                                                                ) {
-                                                                    router.delete(
-                                                                        destroy(
-                                                                            {
-                                                                                category:
-                                                                                    category.id,
-                                                                            },
-                                                                        ).url,
-                                                                        {
-                                                                            preserveScroll: true,
-                                                                        },
-                                                                    );
-                                                                }
-                                                            }}
-                                                            aria-label={`Delete ${category.name}`}
-                                                        >
-                                                            <Trash2 className="size-4" />
-                                                        </Button>
+                            {Object.entries(groups).map(([label, group]) => (
+                                <div key={label} className="px-5 py-4">
+                                    <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                        {label}
+                                    </p>
+                                    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                        {group.map((category) => (
+                                            <div
+                                                key={category.id}
+                                                className={cn(
+                                                    'flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5',
+                                                    !category.is_active &&
+                                                        'opacity-60',
+                                                )}
+                                            >
+                                                <div className="flex min-w-0 items-center gap-3">
+                                                    <span
+                                                        className="size-3 shrink-0 rounded-full"
+                                                        style={{
+                                                            backgroundColor:
+                                                                category.color,
+                                                        }}
+                                                    />
+                                                    <div className="min-w-0">
+                                                        <p className="flex items-center gap-2 truncate text-sm font-medium">
+                                                            {category.name}
+                                                            {category.is_system && (
+                                                                <Badge
+                                                                    variant="outline"
+                                                                    className="text-[10px]"
+                                                                >
+                                                                    System
+                                                                </Badge>
+                                                            )}
+                                                            {!category.is_active && (
+                                                                <Badge
+                                                                    variant="secondary"
+                                                                    className="text-[10px]"
+                                                                >
+                                                                    Inactive
+                                                                </Badge>
+                                                            )}
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {
+                                                                category.transactions_count
+                                                            }{' '}
+                                                            transaction(s)
+                                                        </p>
                                                     </div>
                                                 </div>
-                                            ))}
-                                        </div>
+
+                                                <div className="flex items-center gap-1">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() =>
+                                                            openEdit(category)
+                                                        }
+                                                        aria-label={`Edit ${category.name}`}
+                                                    >
+                                                        <Pencil className="size-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="text-rose-600 hover:text-rose-700"
+                                                        onClick={() => {
+                                                            if (
+                                                                window.confirm(
+                                                                    `Delete ${category.name}? If it is in use it will be deactivated instead.`,
+                                                                )
+                                                            ) {
+                                                                router.delete(
+                                                                    destroy({
+                                                                        category:
+                                                                            category.id,
+                                                                    }).url,
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                    },
+                                                                );
+                                                            }
+                                                        }}
+                                                        aria-label={`Delete ${category.name}`}
+                                                    >
+                                                        <Trash2 className="size-4" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
-                                ),
-                            )}
+                                </div>
+                            ))}
                         </div>
                     )}
                 </section>
@@ -626,9 +614,7 @@ export default function CategoriesIndex({
                                             }
                                         />
                                         <InputError
-                                            message={
-                                                ruleForm.errors.priority
-                                            }
+                                            message={ruleForm.errors.priority}
                                         />
                                     </div>
 
@@ -674,7 +660,8 @@ export default function CategoriesIndex({
                                         <p className="text-xs text-muted-foreground">
                                             {rule.match_field}{' '}
                                             {rule.match_type.replace('_', ' ')}{' '}
-                                            “{rule.match_value}” → {rule.category}
+                                            “{rule.match_value}” →{' '}
+                                            {rule.category}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-3">
@@ -738,10 +725,7 @@ export default function CategoriesIndex({
                                 id="edit-name"
                                 value={editForm.data.name}
                                 onChange={(event) =>
-                                    editForm.setData(
-                                        'name',
-                                        event.target.value,
-                                    )
+                                    editForm.setData('name', event.target.value)
                                 }
                             />
                             <InputError message={editForm.errors.name} />
@@ -767,9 +751,7 @@ export default function CategoriesIndex({
                                 <Label htmlFor="edit-active">Status</Label>
                                 <Select
                                     id="edit-active"
-                                    value={
-                                        editForm.data.is_active ? '1' : '0'
-                                    }
+                                    value={editForm.data.is_active ? '1' : '0'}
                                     onChange={(event) =>
                                         editForm.setData(
                                             'is_active',
