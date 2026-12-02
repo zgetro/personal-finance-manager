@@ -1,0 +1,587 @@
+import { Head, router } from '@inertiajs/react';
+import {
+    ArrowDownRight,
+    ArrowUpRight,
+    Download,
+    Landmark,
+    PieChart,
+    Receipt,
+    TrendingUp,
+    Wallet,
+} from 'lucide-react';
+import { ProgressBar } from '@/components/finance/progress-bar';
+import { StatCard } from '@/components/finance/stat-card';
+import { Select } from '@/components/finance/form-controls';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { formatCompactMoney, formatMoney, percentChange } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { exportMethod, index } from '@/routes/reports';
+
+type Summary = {
+    income_minor: number;
+    expenses_minor: number;
+    net_minor: number;
+    transaction_count: number;
+    previous: {
+        income_minor: number;
+        expenses_minor: number;
+        net_minor: number;
+        transaction_count: number;
+    };
+    currency_code: string;
+};
+
+type CategoryRow = {
+    name: string;
+    color: string;
+    amount_minor: number;
+    share: number;
+};
+
+type AccountRow = {
+    id: number;
+    name: string;
+    type: string;
+    institution: string | null;
+    currency_code: string;
+    balance_minor: number;
+    is_liability: boolean;
+    member: string;
+};
+
+type BudgetRow = {
+    id: number;
+    name: string;
+    amount_minor: number;
+    spent_minor: number;
+    percent: number;
+    period: string;
+};
+
+type Props = {
+    period: { from: string; to: string; label: string };
+    summary: Summary;
+    expensesByCategory: CategoryRow[];
+    incomeByCategory: CategoryRow[];
+    series: { label: string; income_minor: number; expenses_minor: number }[];
+    netWorth: {
+        assets_minor: number;
+        liabilities_minor: number;
+        investments_minor: number;
+        net_worth_minor: number;
+    };
+    accounts: AccountRow[];
+    budgets: BudgetRow[];
+    topMerchants: { merchant: string; amount_minor: number }[];
+    currency: string;
+    conversionNote: string;
+};
+
+const presets = [
+    { value: 'this_month', label: 'This month' },
+    { value: 'last_month', label: 'Last month' },
+    { value: 'last_3_months', label: 'Last 3 months' },
+    { value: 'last_6_months', label: 'Last 6 months' },
+    { value: 'this_year', label: 'This year' },
+    { value: 'financial_year', label: 'Financial year' },
+];
+
+function Trend({ current, previous }: { current: number; previous: number }) {
+    const change = percentChange(current, previous);
+
+    if (change === null) {
+        return null;
+    }
+
+    const positive = change >= 0;
+
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center gap-0.5 text-xs font-medium',
+                positive ? 'text-emerald-600' : 'text-rose-600',
+            )}
+        >
+            {positive ? (
+                <ArrowUpRight className="size-3" />
+            ) : (
+                <ArrowDownRight className="size-3" />
+            )}
+            {Math.abs(change)}% vs previous
+        </span>
+    );
+}
+
+export default function ReportsIndex({
+    period,
+    summary,
+    expensesByCategory,
+    incomeByCategory,
+    series,
+    netWorth,
+    accounts,
+    budgets,
+    topMerchants,
+    currency,
+    conversionNote,
+}: Props) {
+    const maxSeries = Math.max(
+        1,
+        ...series.map((point) =>
+            Math.max(point.income_minor, point.expenses_minor),
+        ),
+    );
+
+    const totalExpenses = expensesByCategory.reduce(
+        (total, row) => total + row.amount_minor,
+        0,
+    );
+
+    return (
+        <>
+            <Head title="Reports" />
+
+            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                    <div>
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            Reports
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {period.label} · {period.from} to {period.to}
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select
+                            className="w-auto"
+                            value={
+                                presets.find(
+                                    (preset) =>
+                                        preset.label === period.label,
+                                )?.value ?? 'this_month'
+                            }
+                            onChange={(event) =>
+                                router.get(
+                                    index().url,
+                                    { preset: event.target.value },
+                                    { preserveState: true, preserveScroll: true },
+                                )
+                            }
+                        >
+                            {presets.map((preset) => (
+                                <option key={preset.value} value={preset.value}>
+                                    {preset.label}
+                                </option>
+                            ))}
+                        </Select>
+                        <Button asChild variant="outline">
+                            <a
+                                href={`${exportMethod().url}?preset=${
+                                    presets.find(
+                                        (preset) =>
+                                            preset.label === period.label,
+                                    )?.value ?? 'this_month'
+                                }`}
+                            >
+                                <Download className="size-4" />
+                                Export CSV
+                            </a>
+                        </Button>
+                    </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatCard
+                        label="Income"
+                        value={formatMoney(summary.income_minor, currency)}
+                        hint={
+                            <Trend
+                                current={summary.income_minor}
+                                previous={summary.previous.income_minor}
+                            />
+                        }
+                        icon={ArrowUpRight}
+                        tone="positive"
+                    />
+                    <StatCard
+                        label="Expenses"
+                        value={formatMoney(summary.expenses_minor, currency)}
+                        hint={
+                            <Trend
+                                current={summary.expenses_minor}
+                                previous={summary.previous.expenses_minor}
+                            />
+                        }
+                        icon={Receipt}
+                        tone="negative"
+                    />
+                    <StatCard
+                        label="Net cash flow"
+                        value={formatMoney(summary.net_minor, currency)}
+                        hint={`${summary.transaction_count} settled transaction(s)`}
+                        icon={TrendingUp}
+                        tone={summary.net_minor >= 0 ? 'positive' : 'negative'}
+                    />
+                    <StatCard
+                        label="Net worth"
+                        value={formatMoney(
+                            netWorth.net_worth_minor,
+                            currency,
+                        )}
+                        hint="Assets + investments − liabilities"
+                        icon={Wallet}
+                        tone="accent"
+                    />
+                </div>
+
+                <div className="grid gap-6 xl:grid-cols-3">
+                    <section className="rounded-xl border bg-card p-5 shadow-sm xl:col-span-2">
+                        <h2 className="flex items-center gap-2 font-semibold">
+                            <TrendingUp className="size-4" />
+                            Monthly cash flow
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            Verified income and expenses, last 6 months. Transfers
+                            and investments excluded.
+                        </p>
+
+                        <div className="mt-6 flex items-end justify-between gap-3">
+                            {series.map((point) => (
+                                <div
+                                    key={point.label}
+                                    className="flex flex-1 flex-col items-center gap-2"
+                                >
+                                    <div className="flex h-40 w-full items-end justify-center gap-1">
+                                        <div
+                                            className="w-1/3 rounded-t bg-emerald-500/80"
+                                            style={{
+                                                height: `${Math.max(
+                                                    2,
+                                                    (point.income_minor /
+                                                        maxSeries) *
+                                                        100,
+                                                )}%`,
+                                            }}
+                                            title={`Income ${formatMoney(
+                                                point.income_minor,
+                                                currency,
+                                            )}`}
+                                        />
+                                        <div
+                                            className="w-1/3 rounded-t bg-rose-500/80"
+                                            style={{
+                                                height: `${Math.max(
+                                                    2,
+                                                    (point.expenses_minor /
+                                                        maxSeries) *
+                                                        100,
+                                                )}%`,
+                                            }}
+                                            title={`Expenses ${formatMoney(
+                                                point.expenses_minor,
+                                                currency,
+                                            )}`}
+                                        />
+                                    </div>
+                                    <span className="text-xs text-muted-foreground">
+                                        {point.label}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1.5">
+                                <span className="size-2.5 rounded-full bg-emerald-500" />
+                                Income
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="size-2.5 rounded-full bg-rose-500" />
+                                Expenses
+                            </span>
+                        </div>
+
+                        <p className="mt-4 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+                            {conversionNote}
+                        </p>
+                    </section>
+
+                    <section className="rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="flex items-center gap-2 font-semibold">
+                            <Landmark className="size-4" />
+                            Net worth breakdown
+                        </h2>
+                        <dl className="mt-4 space-y-3 text-sm">
+                            <div className="flex items-center justify-between">
+                                <dt className="text-muted-foreground">
+                                    Account assets
+                                </dt>
+                                <dd className="font-medium tabular-nums">
+                                    {formatMoney(
+                                        netWorth.assets_minor,
+                                        currency,
+                                    )}
+                                </dd>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <dt className="text-muted-foreground">
+                                    Investments
+                                </dt>
+                                <dd className="font-medium tabular-nums">
+                                    {formatMoney(
+                                        netWorth.investments_minor,
+                                        currency,
+                                    )}
+                                </dd>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <dt className="text-muted-foreground">
+                                    Liabilities
+                                </dt>
+                                <dd className="font-medium text-rose-600 tabular-nums">
+                                    −
+                                    {formatMoney(
+                                        netWorth.liabilities_minor,
+                                        currency,
+                                    )}
+                                </dd>
+                            </div>
+                            <div className="flex items-center justify-between border-t pt-3">
+                                <dt className="font-medium">Net worth</dt>
+                                <dd className="text-lg font-semibold tabular-nums">
+                                    {formatMoney(
+                                        netWorth.net_worth_minor,
+                                        currency,
+                                    )}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <div className="mt-6">
+                            <h3 className="text-sm font-medium">Accounts</h3>
+                            <div className="mt-3 space-y-2">
+                                {accounts.map((account) => (
+                                    <div
+                                        key={account.id}
+                                        className="flex items-center justify-between gap-2 text-xs"
+                                    >
+                                        <span className="min-w-0 truncate text-muted-foreground">
+                                            {account.name}
+                                            <span className="text-muted-foreground/70">
+                                                {' '}
+                                                · {account.member}
+                                            </span>
+                                        </span>
+                                        <span
+                                            className={cn(
+                                                'shrink-0 font-medium tabular-nums',
+                                                account.is_liability &&
+                                                    'text-rose-600',
+                                            )}
+                                        >
+                                            {formatMoney(
+                                                account.balance_minor,
+                                                account.currency_code,
+                                            )}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                    <section className="rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="flex items-center gap-2 font-semibold">
+                            <PieChart className="size-4" />
+                            Spending by category
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            {formatMoney(totalExpenses, currency)} total for the
+                            period.
+                        </p>
+
+                        {expensesByCategory.length === 0 ? (
+                            <p className="mt-4 text-sm text-muted-foreground">
+                                No verified expenses in this period yet.
+                            </p>
+                        ) : (
+                            <div className="mt-4 space-y-4">
+                                {expensesByCategory.map((row) => (
+                                    <div key={row.name}>
+                                        <div className="flex items-center justify-between text-sm">
+                                            <span className="flex items-center gap-2">
+                                                <span
+                                                    className="size-2.5 rounded-full"
+                                                    style={{
+                                                        backgroundColor:
+                                                            row.color,
+                                                    }}
+                                                />
+                                                {row.name}
+                                            </span>
+                                            <span className="font-medium tabular-nums">
+                                                {formatMoney(
+                                                    row.amount_minor,
+                                                    currency,
+                                                )}{' '}
+                                                <span className="text-xs font-normal text-muted-foreground">
+                                                    {row.share}%
+                                                </span>
+                                            </span>
+                                        </div>
+                                        <ProgressBar
+                                            percent={row.share}
+                                            color={row.color}
+                                            className="mt-1.5 h-1.5"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+
+                    <section className="rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="font-semibold">Income sources</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Verified income grouped by category.
+                        </p>
+
+                        {incomeByCategory.length === 0 ? (
+                            <p className="mt-4 text-sm text-muted-foreground">
+                                No verified income in this period yet.
+                            </p>
+                        ) : (
+                            <div className="mt-4 space-y-4">
+                                {incomeByCategory.map((row) => (
+                                    <div key={row.name}>
+                                        <div className="flex items-center justify-between text-sm">
+                                            <span className="flex items-center gap-2">
+                                                <span
+                                                    className="size-2.5 rounded-full"
+                                                    style={{
+                                                        backgroundColor:
+                                                            row.color,
+                                                    }}
+                                                />
+                                                {row.name}
+                                            </span>
+                                            <span className="font-medium tabular-nums">
+                                                {formatMoney(
+                                                    row.amount_minor,
+                                                    currency,
+                                                )}{' '}
+                                                <span className="text-xs font-normal text-muted-foreground">
+                                                    {row.share}%
+                                                </span>
+                                            </span>
+                                        </div>
+                                        <ProgressBar
+                                            percent={row.share}
+                                            color={row.color}
+                                            className="mt-1.5 h-1.5"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+
+                    <section className="rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="font-semibold">Top merchants</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Where the money went this period.
+                        </p>
+
+                        {topMerchants.length === 0 ? (
+                            <p className="mt-4 text-sm text-muted-foreground">
+                                No merchant-tagged transactions yet.
+                            </p>
+                        ) : (
+                            <ol className="mt-4 space-y-2">
+                                {topMerchants.map((row, position) => (
+                                    <li
+                                        key={row.merchant}
+                                        className="flex items-center justify-between gap-2 text-sm"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            <span className="flex size-5 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
+                                                {position + 1}
+                                            </span>
+                                            {row.merchant}
+                                        </span>
+                                        <span className="font-medium tabular-nums">
+                                            {formatCompactMoney(
+                                                row.amount_minor,
+                                                currency,
+                                            )}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </section>
+
+                    <section className="rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="font-semibold">Budget health</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Active budgets across all periods.
+                        </p>
+
+                        {budgets.length === 0 ? (
+                            <p className="mt-4 text-sm text-muted-foreground">
+                                No active budgets. Create one from the Budgets
+                                page.
+                            </p>
+                        ) : (
+                            <div className="mt-4 space-y-4">
+                                {budgets.map((budget) => (
+                                    <div key={budget.id}>
+                                        <div className="flex items-center justify-between text-sm">
+                                            <span className="flex items-center gap-2">
+                                                {budget.name}
+                                                <Badge
+                                                    variant="outline"
+                                                    className="text-[10px]"
+                                                >
+                                                    {budget.period}
+                                                </Badge>
+                                            </span>
+                                            <span className="text-xs text-muted-foreground tabular-nums">
+                                                {formatMoney(
+                                                    budget.spent_minor,
+                                                    currency,
+                                                )}{' '}
+                                                /{' '}
+                                                {formatMoney(
+                                                    budget.amount_minor,
+                                                    currency,
+                                                )}
+                                            </span>
+                                        </div>
+                                        <ProgressBar
+                                            percent={budget.percent}
+                                            className="mt-1.5 h-1.5"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                </div>
+            </div>
+        </>
+    );
+}
+
+ReportsIndex.layout = {
+    breadcrumbs: [
+        {
+            title: 'Reports',
+            href: index(),
+        },
+    ],
+};

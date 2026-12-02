@@ -35,12 +35,22 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $household = $request->user()?->household();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
             ],
+            'household' => $household ? [
+                'id' => $household->id,
+                'name' => $household->name,
+                'currency_code' => $household->currency_code,
+                'country_code' => $household->country_code,
+                'timezone' => $household->timezone,
+            ] : null,
+            'newToken' => $request->session()->get('new_token'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

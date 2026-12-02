@@ -7,6 +7,8 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -46,5 +48,67 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsToMany<Household, $this>
+     */
+    public function households(): BelongsToMany
+    {
+        return $this->belongsToMany(Household::class, 'household_members')
+            ->withPivot(['role', 'can_view_all_finances', 'permissions', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<HouseholdMember, $this>
+     */
+    public function householdMembers(): HasMany
+    {
+        return $this->hasMany(HouseholdMember::class);
+    }
+
+    /**
+     * @return HasMany<Account, $this>
+     */
+    public function accounts(): HasMany
+    {
+        return $this->hasMany(Account::class, 'member_id');
+    }
+
+    public function household(): ?Household
+    {
+        if ($this->relationLoaded('households')) {
+            return $this->households->first();
+        }
+
+        return $this->households()->first();
+    }
+
+    public function householdMember(Household $household): ?HouseholdMember
+    {
+        return $this->householdMembers()->where('household_id', $household->id)->first();
+    }
+
+    public function belongsToHousehold(Household $household): bool
+    {
+        return $this->householdMember($household) !== null;
+    }
+
+    public function canViewFinancesOf(User $member): bool
+    {
+        if ($this->id === $member->id) {
+            return true;
+        }
+
+        $household = $this->household();
+
+        if (! $household || ! $member->belongsToHousehold($household)) {
+            return false;
+        }
+
+        $membership = $this->householdMember($household);
+
+        return (bool) $membership?->can_view_all_finances;
     }
 }

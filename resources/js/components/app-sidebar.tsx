@@ -1,7 +1,17 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import {
+    ArrowLeftRight,
+    BarChart3,
+    LayoutGrid,
+    LineChart,
+    PiggyBank,
+    Settings,
+    Tags,
+    Target,
+    UploadCloud,
+    Wallet,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -13,7 +23,16 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { index as accountsIndex } from '@/routes/accounts';
+import { index as budgetsIndex } from '@/routes/budgets';
+import { index as categoriesIndex } from '@/routes/categories';
 import { dashboard } from '@/routes';
+import { index as goalsIndex } from '@/routes/goals';
+import { index as importsIndex } from '@/routes/imports';
+import { index as investmentsIndex } from '@/routes/investments';
+import { index as reportsIndex } from '@/routes/reports';
+import { edit as householdSettings } from '@/routes/settings/household';
+import { index as transactionsIndex } from '@/routes/transactions';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -22,18 +41,50 @@ const mainNavItems: NavItem[] = [
         href: dashboard(),
         icon: LayoutGrid,
     },
-];
-
-const footerNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
+        title: 'Accounts',
+        href: accountsIndex(),
+        icon: Wallet,
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
+        title: 'Transactions',
+        href: transactionsIndex(),
+        icon: ArrowLeftRight,
+    },
+    {
+        title: 'Imports',
+        href: importsIndex(),
+        icon: UploadCloud,
+    },
+    {
+        title: 'Categories',
+        href: categoriesIndex(),
+        icon: Tags,
+    },
+    {
+        title: 'Budgets',
+        href: budgetsIndex(),
+        icon: PiggyBank,
+    },
+    {
+        title: 'Goals',
+        href: goalsIndex(),
+        icon: Target,
+    },
+    {
+        title: 'Investments',
+        href: investmentsIndex(),
+        icon: LineChart,
+    },
+    {
+        title: 'Reports',
+        href: reportsIndex(),
+        icon: BarChart3,
+    },
+    {
+        title: 'Settings',
+        href: householdSettings(),
+        icon: Settings,
     },
 ];
 
@@ -57,7 +108,6 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

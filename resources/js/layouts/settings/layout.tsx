@@ -8,6 +8,9 @@ import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { index as apiTokens } from '@/routes/settings/api-tokens';
+import { edit as editHousehold } from '@/routes/settings/household';
+import { edit as editPrivacy } from '@/routes/settings/privacy';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -24,6 +27,21 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Appearance',
         href: editAppearance(),
+        icon: null,
+    },
+    {
+        title: 'Household',
+        href: editHousehold(),
+        icon: null,
+    },
+    {
+        title: 'Privacy',
+        href: editPrivacy(),
+        icon: null,
+    },
+    {
+        title: 'API tokens',
+        href: apiTokens(),
         icon: null,
     },
 ];
