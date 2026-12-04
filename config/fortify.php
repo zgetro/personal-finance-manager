@@ -144,7 +144,11 @@ return [
 
     'passkeys' => [
         'relying_party_id' => parse_url(config('app.url'), PHP_URL_HOST),
-        'allowed_origins' => [config('app.url')],
+        'allowed_origins' => array_values(array_unique(array_filter([
+            config('app.url'),
+            str_replace('http://', 'https://', config('app.url')),
+            str_replace('https://', 'http://', config('app.url')),
+        ]))),
         'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET', config('app.key')),
         'timeout' => 60000,
     ],

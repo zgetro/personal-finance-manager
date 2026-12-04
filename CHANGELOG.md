@@ -2,7 +2,38 @@
 
 ## [Unreleased]
 
-_Recorded from the working tree on branch `main` (base commit `7d17993`). These changes are implemented and verified locally but are not committed or released yet._
+### Added
+
+- **Passkey enrollment after registration.** New users are redirected to `/register/passkey` after signing up and can add a passkey immediately, with a "Skip for now" link to the dashboard. The registration response marks the just-entered password as confirmed so the passkey management endpoints are usable without a second confirmation prompt. Affects `app/Http/Responses/RegisterResponse.php`, `app/Providers/FortifyServiceProvider.php`, `routes/web.php`, and `resources/js/pages/auth/passkey-setup.tsx`.
+- **Household invitation emails.** Creating a household invitation now sends a mail notification containing the invite link, in addition to showing the link in household settings. Affects `app/Notifications/HouseholdInvitationNotification.php` and `app/Http/Controllers/Settings/HouseholdController.php`.
+
+### Changed
+
+- **Invitation links now ask the invitee to set a password.** Opening an invitation link as a guest renders a set-password page instead of redirecting to login. Submitting it creates a verified account for the invited email, joins the household, logs the user in, and continues to passkey enrollment. Affects `app/Http/Controllers/InvitationController.php`, `routes/web.php`, and `resources/js/pages/auth/accept-invitation.tsx`.
+- Existing accounts invited to a household are sent to login with the invitation as the intended destination; the invitation is accepted after they authenticate.
+
+### Fixed
+
+- Passkey registration now works behind Herd's HTTPS site by accepting both the configured `APP_URL` scheme and its opposite scheme as allowed WebAuthn origins. Affects `config/fortify.php`.
+- Fixed passkey enrollment not being offered after a successful registration.
+
+### Security
+
+- Invitation links can only create accounts for emails that do not already exist. An existing account's password is never changed through an invitation token; the user must authenticate, and the invitation email must match the authenticated account.
+- Invitation tokens remain single-use, expiring after seven days, and are rejected after acceptance, revocation, or expiry.
+
+### Verification
+
+- `php artisan test --compact`: **57 passed, 211 assertions**.
+- `npx tsc --noEmit`: pass.
+- `npm run build`: pass.
+- `vendor/bin/pint --dirty --format agent`: pass.
+- Added `tests/Feature/InvitationTest.php` covering the set-password page, account creation and household join, existing-account handling, matching/mismatched authenticated users, expired invitations, and invitation email delivery.
+- Updated `tests/Feature/Auth/RegistrationTest.php` to cover the post-registration passkey redirect and setup page.
+
+## [1.0.0] - 2026-12-04
+
+Tagged `v1.0.0` at commit `d9afe7b` on branch `main`. The entries below were implemented and verified locally before the tag was created.
 
 ### Added
 

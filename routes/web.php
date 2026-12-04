@@ -18,11 +18,16 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+Route::get('invitations/{token}', [InvitationController::class, 'show'])->name('invitations.accept');
+Route::post('invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.store');
+
+Route::middleware('auth')->group(function () {
+    Route::inertia('register/passkey', 'auth/passkey-setup')->name('passkeys.setup');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('setup', [SetupController::class, 'create'])->name('setup');
     Route::post('setup', [SetupController::class, 'store'])->name('setup.store');
-
-    Route::get('invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.accept');
 
     Route::middleware('household')->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');

@@ -6,13 +6,16 @@ use App\Enums\HouseholdRole;
 use App\Http\Controllers\Controller;
 use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMember;
+use App\Notifications\HouseholdInvitationNotification;
 use App\Support\Countries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class HouseholdController extends Controller
 {
@@ -114,6 +117,13 @@ class HouseholdController extends Controller
             'expires_at' => now()->addDays(7),
         ]);
 
+        try {
+            Notification::route('mail', $invitation->email)
+                ->notify(new HouseholdInvitationNotification($invitation));
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
         $this->audit($request, 'household.invitation_sent', $invitation, [], [
             'email' => $invitation->email,
             'role' => $invitation->role,
@@ -121,7 +131,7 @@ class HouseholdController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Invitation created. Share the invite link shown below (expires in 7 days).',
+            'message' => 'Invitation created and emailed. You can also share the invite link below (expires in 7 days).',
         ]);
 
         return back();

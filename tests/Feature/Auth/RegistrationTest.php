@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -21,5 +23,17 @@ test('new users can register', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('passkeys.setup', absolute: false));
+    $response->assertSessionHas('auth.password_confirmed_at');
+});
+
+test('passkey setup screen can be rendered after registration', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('passkeys.setup'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/passkey-setup'),
+        );
 });

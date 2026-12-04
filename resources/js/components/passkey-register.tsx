@@ -7,9 +7,13 @@ import { Label } from '@/components/ui/label';
 
 type Props = {
     onSuccess: () => void;
+    defaultOpen?: boolean;
 };
 
-export default function PasskeyRegistration({ onSuccess }: Props) {
+export default function PasskeyRegistration({
+    onSuccess,
+    defaultOpen = false,
+}: Props) {
     const [name, setName] = useState(() => {
         const ua = navigator.userAgent;
 
@@ -32,7 +36,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
         return [browser, os].filter(Boolean).join(' on ') || '';
     });
 
-    const [showForm, setShowForm] = useState(false);
+    const [showForm, setShowForm] = useState(defaultOpen);
     const { register, isLoading, error, isSupported } = usePasskeyRegister({
         onSuccess: () => {
             setName('');
