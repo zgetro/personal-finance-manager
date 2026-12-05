@@ -45,6 +45,8 @@ type Goal = {
     target_minor: number;
     contributed_minor: number;
     remaining_minor: number;
+    base_target_minor: number;
+    base_contributed_minor: number;
     percent: number;
     currency_code: string;
     start_date: string;
@@ -55,12 +57,13 @@ type Goal = {
     contributions: Contribution[];
 };
 
-type Member = { value: number; label: string; role: string };
+type Member = { value: number; label: string; role: string; currency_code: string };
 type Priority = { value: string; label: string };
 
 type Props = {
     goals: Goal[];
     members: Member[];
+    currencies: string[];
     baseCurrency: string;
     priorities: Priority[];
 };
@@ -81,6 +84,7 @@ const statusTone: Record<string, string> = {
 export default function GoalsIndex({
     goals,
     members,
+    currencies,
     baseCurrency,
     priorities,
 }: Props) {
@@ -106,11 +110,11 @@ export default function GoalsIndex({
 
     const activeGoals = goals.filter((goal) => goal.status === 'active');
     const totalTarget = activeGoals.reduce(
-        (total, goal) => total + goal.target_minor,
+        (total, goal) => total + goal.base_target_minor,
         0,
     );
     const totalContributed = activeGoals.reduce(
-        (total, goal) => total + goal.contributed_minor,
+        (total, goal) => total + goal.base_contributed_minor,
         0,
     );
 
@@ -255,16 +259,7 @@ export default function GoalsIndex({
                                                 )
                                             }
                                         >
-                                            {[
-                                                'INR',
-                                                'USD',
-                                                'GBP',
-                                                'EUR',
-                                                'AED',
-                                                'SGD',
-                                                'AUD',
-                                                'CAD',
-                                            ].map((currency) => (
+                                            {currencies.map((currency) => (
                                                 <option
                                                     key={currency}
                                                     value={currency}

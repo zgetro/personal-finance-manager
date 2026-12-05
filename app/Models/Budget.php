@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BudgetPeriod;
+use App\Services\CurrencyExchange;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,12 +17,13 @@ use Illuminate\Support\Carbon;
  * @property int|null $category_id
  * @property string $name
  * @property int $amount_minor
+ * @property string|null $currency_code
  * @property BudgetPeriod $period
  * @property Carbon $starts_on
  * @property bool $is_active
  */
 #[Fillable([
-    'household_id', 'member_id', 'category_id', 'name', 'amount_minor',
+    'household_id', 'member_id', 'category_id', 'name', 'amount_minor', 'currency_code',
     'period', 'starts_on', 'ends_on', 'is_active',
 ])]
 class Budget extends Model
@@ -81,11 +83,16 @@ class Budget extends Model
         };
     }
 
+    public function resolvedCurrency(): string
+    {
+        return $this->currency_code ?? $this->household->currency_code;
+    }
+
     public function spentMinor(): int
     {
         [$start, $end] = $this->currentPeriod();
 
-        return (int) Transaction::query()
+        $spentBase = (int) Transaction::query()
             ->where('household_id', $this->household_id)
             ->when($this->member_id, fn ($query) => $query->where('member_id', $this->member_id))
             ->when($this->category_id, fn ($query) => $query->where('category_id', $this->category_id))
@@ -93,5 +100,15 @@ class Budget extends Model
             ->where('type', 'expense')
             ->whereIn('status', ['verified', 'reconciled'])
             ->sum('base_amount_minor');
+
+        $baseCurrency = $this->household->currency_code;
+        $budgetCurrency = $this->resolvedCurrency();
+
+        if ($baseCurrency === $budgetCurrency) {
+            return $spentBase;
+        }
+
+        return app(CurrencyExchange::class)
+            ->convert($spentBase, $baseCurrency, $budgetCurrency) ?? $spentBase;
     }
 }

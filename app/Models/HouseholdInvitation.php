@@ -12,10 +12,11 @@ use Illuminate\Support\Carbon;
  * @property int $household_id
  * @property string $email
  * @property string $role
+ * @property string|null $currency_code
  * @property string $token
  * @property Carbon|null $expires_at
  */
-#[Fillable(['household_id', 'invited_by', 'email', 'role', 'token', 'expires_at', 'accepted_at', 'revoked_at'])]
+#[Fillable(['household_id', 'invited_by', 'email', 'role', 'currency_code', 'token', 'expires_at', 'accepted_at', 'revoked_at'])]
 class HouseholdInvitation extends Model
 {
     protected function casts(): array

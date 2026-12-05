@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Goal;
+use App\Services\CurrencyExchange;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Inertia\Response;
 
 class GoalController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, CurrencyExchange $exchange): Response
     {
         $household = $this->household($request);
 
@@ -21,31 +22,38 @@ class GoalController extends Controller
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END")
             ->orderByDesc('priority')
             ->get()
-            ->map(fn (Goal $goal) => [
-                'id' => $goal->id,
-                'name' => $goal->name,
-                'description' => $goal->description,
-                'target_minor' => $goal->target_amount_minor,
-                'contributed_minor' => $goal->contributedMinor(),
-                'remaining_minor' => $goal->remainingMinor(),
-                'percent' => $goal->progressPercent(),
-                'currency_code' => $goal->currency_code,
-                'start_date' => $goal->start_date->format('d M Y'),
-                'target_date' => $goal->target_date?->format('d M Y'),
-                'priority' => $goal->priority,
-                'status' => $goal->status,
-                'member' => $goal->member?->name,
-                'contributions' => $goal->contributions->sortByDesc('contributed_on')->take(5)->map(fn ($contribution) => [
-                    'id' => $contribution->id,
-                    'amount_minor' => $contribution->amount_minor,
-                    'date' => $contribution->contributed_on->format('d M Y'),
-                    'notes' => $contribution->notes,
-                ])->values(),
-            ]);
+            ->map(function (Goal $goal) use ($household, $exchange) {
+                $contributed = $goal->contributedMinor();
+
+                return [
+                    'id' => $goal->id,
+                    'name' => $goal->name,
+                    'description' => $goal->description,
+                    'target_minor' => $goal->target_amount_minor,
+                    'contributed_minor' => $contributed,
+                    'remaining_minor' => $goal->remainingMinor(),
+                    'base_target_minor' => $exchange->convert($goal->target_amount_minor, $goal->currency_code, $household->currency_code) ?? $goal->target_amount_minor,
+                    'base_contributed_minor' => $exchange->convert($contributed, $goal->currency_code, $household->currency_code) ?? $contributed,
+                    'percent' => $goal->progressPercent(),
+                    'currency_code' => $goal->currency_code,
+                    'start_date' => $goal->start_date->format('d M Y'),
+                    'target_date' => $goal->target_date?->format('d M Y'),
+                    'priority' => $goal->priority,
+                    'status' => $goal->status,
+                    'member' => $goal->member?->name,
+                    'contributions' => $goal->contributions->sortByDesc('contributed_on')->take(5)->map(fn ($contribution) => [
+                        'id' => $contribution->id,
+                        'amount_minor' => $contribution->amount_minor,
+                        'date' => $contribution->contributed_on->format('d M Y'),
+                        'notes' => $contribution->notes,
+                    ])->values(),
+                ];
+            });
 
         return Inertia::render('goals/index', [
             'goals' => $goals,
             'members' => $this->memberOptions($request, $household),
+            'currencies' => $exchange->availableCurrencies($household->currency_code),
             'baseCurrency' => $household->currency_code,
             'priorities' => [
                 ['value' => 'high', 'label' => 'High'],
@@ -55,7 +63,7 @@ class GoalController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
 
@@ -63,7 +71,7 @@ class GoalController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
             'target_amount' => ['required', 'numeric', 'gt:0'],
-            'currency_code' => ['required', 'string', 'size:3'],
+            'currency_code' => ['required', 'string', 'size:3', Rule::in($exchange->availableCurrencies($household->currency_code))],
             'start_date' => ['required', 'date'],
             'target_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'priority' => ['required', Rule::in(['low', 'medium', 'high'])],

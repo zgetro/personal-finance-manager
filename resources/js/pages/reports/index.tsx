@@ -55,8 +55,28 @@ type BudgetRow = {
     name: string;
     amount_minor: number;
     spent_minor: number;
+    base_amount_minor: number;
+    base_spent_minor: number;
+    currency_code: string;
     percent: number;
     period: string;
+};
+
+type CurrencyTransactionRow = {
+    member: string;
+    currency_code: string;
+    original_total_minor: number;
+    base_total_minor: number;
+    transaction_count: number;
+    exchange_rate: number;
+};
+
+type CurrencyHoldingRow = {
+    currency_code: string;
+    accounts_minor: number;
+    investments_minor: number;
+    base_total_minor: number;
+    exchange_rate: number;
 };
 
 type Props = {
@@ -75,6 +95,15 @@ type Props = {
     budgets: BudgetRow[];
     topMerchants: { merchant: string; amount_minor: number }[];
     currency: string;
+    currencyBreakdown: {
+        transactions: CurrencyTransactionRow[];
+        holdings: CurrencyHoldingRow[];
+    };
+    conversionMeta: {
+        base_currency: string;
+        plugin_enabled: boolean;
+        last_updated_at: string | null;
+    };
     conversionNote: string;
 };
 
@@ -124,6 +153,8 @@ export default function ReportsIndex({
     budgets,
     topMerchants,
     currency,
+    currencyBreakdown,
+    conversionMeta,
     conversionNote,
 }: Props) {
     const maxSeries = Math.max(
@@ -551,12 +582,12 @@ export default function ReportsIndex({
                                             </span>
                                             <span className="text-xs text-muted-foreground tabular-nums">
                                                 {formatMoney(
-                                                    budget.spent_minor,
+                                                    budget.base_spent_minor,
                                                     currency,
                                                 )}{' '}
                                                 /{' '}
                                                 {formatMoney(
-                                                    budget.amount_minor,
+                                                    budget.base_amount_minor,
                                                     currency,
                                                 )}
                                             </span>
@@ -567,6 +598,147 @@ export default function ReportsIndex({
                                         />
                                     </div>
                                 ))}
+                            </div>
+                        )}
+                    </section>
+                </div>
+
+                <div className="grid gap-6 xl:grid-cols-2">
+                    <section className="rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="font-semibold">
+                            Foreign currency by member
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            Settled activity in each member's original currency,
+                            converted into {currency} for the totals above.
+                        </p>
+
+                        {currencyBreakdown.transactions.length === 0 ? (
+                            <p className="mt-4 text-sm text-muted-foreground">
+                                No settled transactions in this period.
+                            </p>
+                        ) : (
+                            <div className="mt-4 overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="text-xs text-muted-foreground">
+                                        <tr>
+                                            <th className="pb-2 font-medium">
+                                                Member
+                                            </th>
+                                            <th className="pb-2 font-medium">
+                                                Currency
+                                            </th>
+                                            <th className="pb-2 text-right font-medium">
+                                                Original
+                                            </th>
+                                            <th className="pb-2 text-right font-medium">
+                                                In {currency}
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {currencyBreakdown.transactions.map(
+                                            (row) => (
+                                                <tr
+                                                    key={`${row.member}-${row.currency_code}`}
+                                                >
+                                                    <td className="py-2">
+                                                        {row.member}
+                                                    </td>
+                                                    <td className="py-2">
+                                                        <Badge variant="outline">
+                                                            {row.currency_code}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="py-2 text-right tabular-nums">
+                                                        {formatMoney(
+                                                            row.original_total_minor,
+                                                            row.currency_code,
+                                                        )}
+                                                    </td>
+                                                    <td className="py-2 text-right font-medium tabular-nums">
+                                                        {formatMoney(
+                                                            row.base_total_minor,
+                                                            currency,
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ),
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+
+                        <p className="mt-4 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+                            {conversionMeta.plugin_enabled
+                                ? `Currency Exchange is enabled. Rates last updated ${conversionMeta.last_updated_at ?? 'never'}.`
+                                : 'Currency Exchange is disabled. Reports use the rates stored on each transaction.'}
+                        </p>
+                    </section>
+
+                    <section className="rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="font-semibold">Holdings by currency</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Account balances and investments grouped by their
+                            native currency.
+                        </p>
+
+                        {currencyBreakdown.holdings.length === 0 ? (
+                            <p className="mt-4 text-sm text-muted-foreground">
+                                No active accounts or investments yet.
+                            </p>
+                        ) : (
+                            <div className="mt-4 overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="text-xs text-muted-foreground">
+                                        <tr>
+                                            <th className="pb-2 font-medium">
+                                                Currency
+                                            </th>
+                                            <th className="pb-2 text-right font-medium">
+                                                Accounts
+                                            </th>
+                                            <th className="pb-2 text-right font-medium">
+                                                Investments
+                                            </th>
+                                            <th className="pb-2 text-right font-medium">
+                                                In {currency}
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {currencyBreakdown.holdings.map(
+                                            (row) => (
+                                                <tr key={row.currency_code}>
+                                                    <td className="py-2">
+                                                        <Badge variant="outline">
+                                                            {row.currency_code}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="py-2 text-right tabular-nums">
+                                                        {formatMoney(
+                                                            row.accounts_minor,
+                                                            row.currency_code,
+                                                        )}
+                                                    </td>
+                                                    <td className="py-2 text-right tabular-nums">
+                                                        {formatMoney(
+                                                            row.investments_minor,
+                                                            row.currency_code,
+                                                        )}
+                                                    </td>
+                                                    <td className="py-2 text-right font-medium tabular-nums">
+                                                        {formatMoney(
+                                                            row.base_total_minor,
+                                                            currency,
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ),
+                                        )}
+                                    </tbody>
+                                </table>
                             </div>
                         )}
                     </section>

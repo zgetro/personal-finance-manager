@@ -42,6 +42,7 @@ class InvitationController extends Controller
             'email' => $invitation->email,
             'householdName' => $invitation->household->name,
             'roleLabel' => HouseholdRole::from($invitation->role)->label(),
+            'currencyCode' => $invitation->currency_code ?? $invitation->household->currency_code,
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
     }
@@ -124,6 +125,7 @@ class InvitationController extends Controller
             'household_id' => $invitation->household_id,
             'user_id' => $user->id,
             'role' => $invitation->role,
+            'currency_code' => $invitation->currency_code ?? $invitation->household->currency_code,
             'can_view_all_finances' => false,
             'joined_at' => now(),
         ]);
@@ -138,6 +140,7 @@ class InvitationController extends Controller
             [],
             [
                 'role' => $invitation->role,
+                'currency_code' => $invitation->currency_code ?? $invitation->household->currency_code,
                 'user_id' => $user->id,
             ],
         );

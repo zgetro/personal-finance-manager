@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AccountType;
 use App\Models\Account;
+use App\Services\CurrencyExchange;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,42 +14,48 @@ use Inertia\Response;
 
 class AccountController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, CurrencyExchange $exchange): Response
     {
         $household = $this->household($request);
         $accounts = $this->visibleAccounts($request->user(), $household)
             ->with('member')
             ->orderBy('name')
             ->get()
-            ->map(fn (Account $account) => [
-                'id' => $account->id,
-                'name' => $account->name,
-                'institution' => $account->institution,
-                'type' => $account->type->value,
-                'type_label' => $account->type->label(),
-                'currency_code' => $account->currency_code,
-                'masked_number' => $account->masked_number,
-                'status' => $account->status,
-                'balance_minor' => $account->balanceMinor(),
-                'is_liability' => $account->isLiability(),
-                'member' => $account->member->name,
-                'transactions_count' => $account->transactions()->count(),
-            ]);
+            ->map(function (Account $account) use ($household, $exchange) {
+                $balance = $account->balanceMinor();
+
+                return [
+                    'id' => $account->id,
+                    'name' => $account->name,
+                    'institution' => $account->institution,
+                    'type' => $account->type->value,
+                    'type_label' => $account->type->label(),
+                    'currency_code' => $account->currency_code,
+                    'masked_number' => $account->masked_number,
+                    'status' => $account->status,
+                    'balance_minor' => $balance,
+                    'base_balance_minor' => $exchange->convert($balance, $account->currency_code, $household->currency_code) ?? $balance,
+                    'exchange_rate' => $exchange->rate($account->currency_code, $household->currency_code) ?? 1.0,
+                    'is_liability' => $account->isLiability(),
+                    'member' => $account->member->name,
+                    'transactions_count' => $account->transactions()->count(),
+                ];
+            });
 
         return Inertia::render('accounts/index', [
             'accounts' => $accounts,
             'totals' => [
-                'assets_minor' => $accounts->where('is_liability', false)->sum('balance_minor'),
-                'liabilities_minor' => $accounts->where('is_liability', true)->sum('balance_minor'),
+                'assets_minor' => $accounts->where('is_liability', false)->sum('base_balance_minor'),
+                'liabilities_minor' => $accounts->where('is_liability', true)->sum('base_balance_minor'),
             ],
             'accountTypes' => AccountType::options(),
             'members' => $this->memberOptions($request, $household),
-            'currencies' => ['INR', 'USD', 'GBP', 'EUR', 'AED', 'SGD', 'AUD', 'CAD'],
+            'currencies' => $exchange->availableCurrencies($household->currency_code),
             'baseCurrency' => $household->currency_code,
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
         $membership = $this->membership($request);
@@ -57,7 +64,7 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'institution' => ['nullable', 'string', 'max:120'],
             'type' => ['required', Rule::enum(AccountType::class)],
-            'currency_code' => ['required', 'string', 'size:3'],
+            'currency_code' => ['required', 'string', 'size:3', Rule::in($exchange->availableCurrencies($household->currency_code))],
             'masked_number' => ['nullable', 'string', 'max:40'],
             'opening_balance' => ['nullable', 'numeric'],
             'opening_balance_date' => ['nullable', 'date'],
@@ -141,7 +148,7 @@ class AccountController extends Controller
         ]);
     }
 
-    public function update(Request $request, Account $account): RedirectResponse
+    public function update(Request $request, Account $account, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
         $this->ensureAccountVisible($request->user(), $household, $account);
@@ -150,7 +157,7 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'institution' => ['nullable', 'string', 'max:120'],
             'type' => ['required', Rule::enum(AccountType::class)],
-            'currency_code' => ['required', 'string', 'size:3'],
+            'currency_code' => ['required', 'string', 'size:3', Rule::in($exchange->availableCurrencies($household->currency_code))],
             'masked_number' => ['nullable', 'string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);

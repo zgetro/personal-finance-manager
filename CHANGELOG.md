@@ -4,32 +4,39 @@
 
 ### Added
 
+- **Multi-Currency Support plugin.** Household members can earn and keep accounts in their own currencies while balances, budgets, goals, investments, and reports stay accurate in the household base currency. It ships as a built-in, opt-in plugin that is disabled by default; switching it off restricts currency choices to the household base currency and stops cross-currency conversions. Affects `app/Plugins/`, `app/Services/CurrencyExchange.php`, the account, investment, goal, budget, and household controllers, and the Plugins settings page.
+- **Third-party dependency tracking and API usage log.** The plugin declares its exchange-rate provider as a third-party dependency, showing free/paid status, API-key requirements, registration and documentation links, and a live dependency status. Provider API keys are stored encrypted with a masked hint, and every request is logged with the endpoint (query string stripped), HTTP status, latency, and a one-way key fingerprint. The default provider is frankfurter.dev (ECB reference rates, free, no key required). Affects `plugin_dependencies`, `api_usage_logs`, `app/Services/ApiUsageLogger.php`, `app/Plugins/PluginManager.php`, and `resources/js/pages/settings/plugins.tsx`.
 - **Passkey enrollment after registration.** New users are redirected to `/register/passkey` after signing up and can add a passkey immediately, with a "Skip for now" link to the dashboard. The registration response marks the just-entered password as confirmed so the passkey management endpoints are usable without a second confirmation prompt. Affects `app/Http/Responses/RegisterResponse.php`, `app/Providers/FortifyServiceProvider.php`, `routes/web.php`, and `resources/js/pages/auth/passkey-setup.tsx`.
 - **Household invitation emails.** Creating a household invitation now sends a mail notification containing the invite link, in addition to showing the link in household settings. Affects `app/Notifications/HouseholdInvitationNotification.php` and `app/Http/Controllers/Settings/HouseholdController.php`.
 
 ### Changed
 
+- **Currency choices follow the plugin and its provider.** Invitations, household members, accounts, budgets, goals, and investments validate currencies against the plugin's provider-supported list, and reports convert foreign activity into the household base currency. `currency:refresh` only calls the provider while the plugin is enabled, and switching providers removes quotes left behind by the previous provider so stale rates cannot be reused.
 - **Invitation links now ask the invitee to set a password.** Opening an invitation link as a guest renders a set-password page instead of redirecting to login. Submitting it creates a verified account for the invited email, joins the household, logs the user in, and continues to passkey enrollment. Affects `app/Http/Controllers/InvitationController.php`, `routes/web.php`, and `resources/js/pages/auth/accept-invitation.tsx`.
 - Existing accounts invited to a household are sent to login with the invitation as the intended destination; the invitation is accepted after they authenticate.
 
 ### Fixed
 
+- Re-enabling the Multi-Currency plugin now resets its dependency status before the next health check, so the dependency card cannot stay stuck on "Plugin disabled" after the plugin is turned back on. Covered by `tests/Feature/PluginTest.php`.
 - Passkey registration now works behind Herd's HTTPS site by accepting both the configured `APP_URL` scheme and its opposite scheme as allowed WebAuthn origins. Affects `config/fortify.php`.
 - Fixed passkey enrollment not being offered after a successful registration.
 
 ### Security
 
+- Provider API keys are encrypted at rest and never rendered in full. API usage logs record only a SHA-256 fingerprint and strip query strings, so keys and request parameters are not persisted in the log.
 - Invitation links can only create accounts for emails that do not already exist. An existing account's password is never changed through an invitation token; the user must authenticate, and the invitation email must match the authenticated account.
 - Invitation tokens remain single-use, expiring after seven days, and are rejected after acceptance, revocation, or expiry.
 
 ### Verification
 
-- `php artisan test --compact`: **57 passed, 211 assertions**.
+- `php artisan test --compact`: **77 passed, 386 assertions**.
 - `npx tsc --noEmit`: pass.
 - `npm run build`: pass.
 - `vendor/bin/pint --dirty --format agent`: pass.
 - Added `tests/Feature/InvitationTest.php` covering the set-password page, account creation and household join, existing-account handling, matching/mismatched authenticated users, expired invitations, and invitation email delivery.
 - Updated `tests/Feature/Auth/RegistrationTest.php` to cover the post-registration passkey redirect and setup page.
+- Added `tests/Feature/CurrencyExchangeTest.php` and `tests/Feature/PluginTest.php` covering plugin gating, provider refreshes, stored-rate conversion, foreign-currency budgets and reports, dependency metadata, encrypted key storage, usage logs, status checks, and permission boundaries.
+- Live provider check against `api.frankfurter.dev` returned six usable rates and stored them with the current provider label.
 
 ## [1.0.0] - 2026-12-04
 

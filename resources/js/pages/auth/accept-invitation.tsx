@@ -12,6 +12,7 @@ type Props = {
     email: string;
     householdName: string;
     roleLabel: string;
+    currencyCode: string;
     passwordRules: string;
 };
 
@@ -20,6 +21,7 @@ export default function AcceptInvitation({
     email,
     householdName,
     roleLabel,
+    currencyCode,
     passwordRules,
 }: Props) {
     return (
@@ -29,7 +31,8 @@ export default function AcceptInvitation({
             <p className="text-center text-sm text-muted-foreground">
                 Set a password for <span className="font-medium">{email}</span>{' '}
                 to join <span className="font-medium">{householdName}</span> as{' '}
-                {roleLabel.toLowerCase()}.
+                {roleLabel.toLowerCase()}. Your default earning currency will be{' '}
+                <span className="font-medium">{currencyCode}</span>.
             </p>
 
             <Form

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Goal;
 use App\Models\InvestmentAsset;
 use App\Models\Transaction;
+use App\Services\CurrencyExchange;
 use App\Services\FinanceReports;
 use App\Support\Money;
 use Illuminate\Http\Request;
@@ -68,12 +69,19 @@ class DashboardController extends Controller
                 'target_minor' => $goal->target_amount_minor,
                 'contributed_minor' => $goal->contributedMinor(),
                 'percent' => $goal->progressPercent(),
+                'currency_code' => $goal->currency_code,
                 'target_date' => $goal->target_date?->format('M Y'),
             ]);
 
         $investments = InvestmentAsset::query()
             ->where('household_id', $household->id)
             ->get();
+
+        $convertedInvestmentValue = (int) $investments->sum(fn (InvestmentAsset $asset) => app(CurrencyExchange::class)->convert(
+            $asset->current_value_minor,
+            $asset->currency_code,
+            $household->currency_code,
+        ) ?? $asset->current_value_minor);
 
         $maxMonthly = collect($series)->max(fn ($row) => max($row['income_minor'], $row['expenses_minor'])) ?: 1;
 
@@ -117,9 +125,13 @@ class DashboardController extends Controller
             'goals' => $goals,
             'expensesByCategory' => $reports->byCategory($household, $monthStart, $monthEnd)->take(6)->values(),
             'investmentSummary' => [
-                'value_minor' => (int) $investments->sum('current_value_minor'),
+                'value_minor' => $convertedInvestmentValue,
                 'count' => $investments->count(),
-                'gain_loss_minor' => (int) $investments->sum(fn (InvestmentAsset $asset) => $asset->gainLossMinor()),
+                'gain_loss_minor' => (int) $investments->sum(fn (InvestmentAsset $asset) => app(CurrencyExchange::class)->convert(
+                    $asset->gainLossMinor(),
+                    $asset->currency_code,
+                    $household->currency_code,
+                ) ?? $asset->gainLossMinor()),
             ],
         ]);
     }

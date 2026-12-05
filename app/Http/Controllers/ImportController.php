@@ -6,6 +6,7 @@ use App\Enums\TransactionStatus;
 use App\Models\ImportBatch;
 use App\Models\RawImportRow;
 use App\Models\Transaction;
+use App\Services\CurrencyExchange;
 use App\Services\StatementParser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -188,7 +189,7 @@ class ImportController extends Controller
         ]);
     }
 
-    public function commit(Request $request, ImportBatch $import): RedirectResponse
+    public function commit(Request $request, ImportBatch $import, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
         abort_unless($import->household_id === $household->id, 404);
@@ -203,7 +204,7 @@ class ImportController extends Controller
         $committed = 0;
         $skipped = 0;
 
-        DB::transaction(function () use ($request, $import, $account, &$committed, &$skipped) {
+        DB::transaction(function () use ($request, $import, $account, $household, $exchange, &$committed, &$skipped) {
             $rows = $import->rows()->where('status', 'ready')->orderBy('row_number')->get();
 
             foreach ($rows as $row) {
@@ -228,6 +229,12 @@ class ImportController extends Controller
                 }
 
                 $categoryId = $normalized['category_id'] ?? null;
+                $baseAmountMinor = $exchange->convert(
+                    $normalized['amount_minor'],
+                    $normalized['currency_code'],
+                    $household->currency_code,
+                ) ?? $normalized['amount_minor'];
+                $exchangeRate = $exchange->rate($normalized['currency_code'], $household->currency_code) ?? 1.0;
 
                 $transaction = Transaction::create([
                     'household_id' => $import->household_id,
@@ -240,7 +247,8 @@ class ImportController extends Controller
                     'description' => $normalized['description'],
                     'merchant' => $normalized['merchant'] ?? null,
                     'amount_minor' => $normalized['amount_minor'],
-                    'base_amount_minor' => $normalized['amount_minor'],
+                    'base_amount_minor' => $baseAmountMinor,
+                    'exchange_rate' => $exchangeRate,
                     'currency_code' => $normalized['currency_code'],
                     'direction' => $normalized['direction'],
                     'type' => $normalized['type'],

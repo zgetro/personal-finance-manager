@@ -25,6 +25,7 @@ type Member = {
     email: string;
     role: string;
     role_label: string;
+    currency_code: string;
     can_view_all_finances: boolean;
     joined_at: string | null;
 };
@@ -33,6 +34,7 @@ type Invitation = {
     id: number;
     email: string;
     role: string;
+    currency_code: string;
     token: string;
     expires_at: string | null;
     is_pending: boolean;
@@ -60,6 +62,7 @@ type Props = {
     canManage: boolean;
     countries: Country[];
     currencies: string[];
+    currencyOptions: { value: string; label: string }[];
     roles: { value: string; label: string }[];
     timezones: string[];
 };
@@ -86,6 +89,7 @@ export default function HouseholdSettings({
     canManage,
     countries,
     currencies,
+    currencyOptions,
     roles,
     timezones,
 }: Props) {
@@ -103,6 +107,7 @@ export default function HouseholdSettings({
     const invitationForm = useForm({
         email: '',
         role: 'member',
+        currency_code: household.currency_code,
     });
 
     const submitHousehold = (event: React.FormEvent) => {
@@ -342,6 +347,37 @@ export default function HouseholdSettings({
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Select
                                             className="h-8 w-auto text-xs"
+                                            value={member.currency_code}
+                                            aria-label={`Earning currency for ${member.name}`}
+                                            onChange={(event) =>
+                                                router.patch(
+                                                    updateMember({
+                                                        member: member.id,
+                                                    }).url,
+                                                    {
+                                                        role: member.role,
+                                                        currency_code:
+                                                            event.target.value,
+                                                        can_view_all_finances:
+                                                            member.can_view_all_finances,
+                                                    },
+                                                    {
+                                                        preserveScroll: true,
+                                                    },
+                                                )
+                                            }
+                                        >
+                                            {currencyOptions.map((currency) => (
+                                                <option
+                                                    key={currency.value}
+                                                    value={currency.value}
+                                                >
+                                                    {currency.label}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                        <Select
+                                            className="h-8 w-auto text-xs"
                                             value={member.role}
                                             onChange={(event) =>
                                                 router.patch(
@@ -351,6 +387,8 @@ export default function HouseholdSettings({
                                                     {
                                                         role: event.target
                                                             .value,
+                                                        currency_code:
+                                                            member.currency_code,
                                                         can_view_all_finances:
                                                             member.can_view_all_finances,
                                                     },
@@ -387,6 +425,8 @@ export default function HouseholdSettings({
                                                         }).url,
                                                         {
                                                             role: member.role,
+                                                            currency_code:
+                                                                member.currency_code,
                                                             can_view_all_finances:
                                                                 event.target
                                                                     .checked,
@@ -427,7 +467,8 @@ export default function HouseholdSettings({
                                 ) : (
                                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                         <ShieldCheck className="size-3.5" />
-                                        {member.role_label}
+                                        {member.role_label} ·{' '}
+                                        {member.currency_code}
                                         {member.can_view_all_finances
                                             ? ' · sees all finances'
                                             : ' · private finances'}
@@ -442,7 +483,7 @@ export default function HouseholdSettings({
                     <Heading
                         variant="small"
                         title="Invitations"
-                        description="Invite another adult to this household. Invites expire after 7 days."
+                        description="Invite another adult and choose the currency they earn and keep accounts in. Invites expire after 7 days."
                     />
 
                     {canManage && (
@@ -495,6 +536,36 @@ export default function HouseholdSettings({
                                         ))}
                                 </Select>
                             </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="invite-currency">
+                                    Earning currency
+                                </Label>
+                                <Select
+                                    id="invite-currency"
+                                    className="w-40"
+                                    value={invitationForm.data.currency_code}
+                                    onChange={(event) =>
+                                        invitationForm.setData(
+                                            'currency_code',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    {currencyOptions.map((currency) => (
+                                        <option
+                                            key={currency.value}
+                                            value={currency.value}
+                                        >
+                                            {currency.label}
+                                        </option>
+                                    ))}
+                                </Select>
+                                <InputError
+                                    message={
+                                        invitationForm.errors.currency_code
+                                    }
+                                />
+                            </div>
                             <Button
                                 type="submit"
                                 disabled={invitationForm.processing}
@@ -523,7 +594,9 @@ export default function HouseholdSettings({
                                                 {invitation.email}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {invitation.role} · expires{' '}
+                                                {invitation.role} ·{' '}
+                                                {invitation.currency_code} ·
+                                                expires{' '}
                                                 {invitation.expires_at ??
                                                     'soon'}
                                             </p>

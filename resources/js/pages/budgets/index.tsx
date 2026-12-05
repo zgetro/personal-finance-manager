@@ -29,6 +29,8 @@ type Budget = {
     amount_minor: number;
     spent_minor: number;
     remaining_minor: number;
+    base_amount_minor: number;
+    base_spent_minor: number;
     percent: number;
     period: string;
     period_label: string;
@@ -53,12 +55,14 @@ type Props = {
     categories: Category[];
     members: Member[];
     periods: Option[];
+    currencies: string[];
     baseCurrency: string;
 };
 
 const emptyForm = {
     name: '',
     amount: '',
+    currency_code: '',
     period: 'monthly',
     starts_on: monthStart(),
     ends_on: '',
@@ -71,16 +75,18 @@ export default function BudgetsIndex({
     categories,
     members,
     periods,
+    currencies,
     baseCurrency,
 }: Props) {
     const [createOpen, setCreateOpen] = useState(false);
     const [editing, setEditing] = useState<Budget | null>(null);
 
-    const createForm = useForm({ ...emptyForm });
+    const createForm = useForm({ ...emptyForm, currency_code: baseCurrency });
 
     const editForm = useForm({
         name: '',
         amount: '',
+        currency_code: baseCurrency,
         period: 'monthly',
         starts_on: '',
         ends_on: '',
@@ -90,11 +96,11 @@ export default function BudgetsIndex({
 
     const activeBudgets = budgets.filter((budget) => budget.is_active);
     const totalBudget = activeBudgets.reduce(
-        (total, budget) => total + budget.amount_minor,
+        (total, budget) => total + budget.base_amount_minor,
         0,
     );
     const totalSpent = activeBudgets.reduce(
-        (total, budget) => total + budget.spent_minor,
+        (total, budget) => total + budget.base_spent_minor,
         0,
     );
 
@@ -114,6 +120,7 @@ export default function BudgetsIndex({
         editForm.setData({
             name: budget.name,
             amount: (budget.amount_minor / 100).toFixed(2),
+            currency_code: budget.currency_code,
             period: budget.period,
             starts_on: budget.starts_on_iso,
             ends_on: budget.ends_on_iso ?? '',
@@ -186,10 +193,10 @@ export default function BudgetsIndex({
                                     />
                                 </div>
 
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-4 sm:grid-cols-3">
                                     <div className="grid gap-2">
                                         <Label htmlFor="budget-amount">
-                                            Amount ({baseCurrency})
+                                            Amount ({createForm.data.currency_code})
                                         </Label>
                                         <Input
                                             id="budget-amount"
@@ -205,6 +212,35 @@ export default function BudgetsIndex({
                                         />
                                         <InputError
                                             message={createForm.errors.amount}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="budget-currency">
+                                            Currency
+                                        </Label>
+                                        <Select
+                                            id="budget-currency"
+                                            value={createForm.data.currency_code}
+                                            onChange={(event) =>
+                                                createForm.setData(
+                                                    'currency_code',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        >
+                                            {currencies.map((currency) => (
+                                                <option
+                                                    key={currency}
+                                                    value={currency}
+                                                >
+                                                    {currency}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                        <InputError
+                                            message={
+                                                createForm.errors.currency_code
+                                            }
                                         />
                                     </div>
                                     <div className="grid gap-2">
@@ -542,10 +578,10 @@ export default function BudgetsIndex({
                             <InputError message={editForm.errors.name} />
                         </div>
 
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-4 sm:grid-cols-3">
                             <div className="grid gap-2">
                                 <Label htmlFor="edit-budget-amount">
-                                    Amount ({baseCurrency})
+                                    Amount ({editForm.data.currency_code})
                                 </Label>
                                 <Input
                                     id="edit-budget-amount"
@@ -559,6 +595,30 @@ export default function BudgetsIndex({
                                     }
                                 />
                                 <InputError message={editForm.errors.amount} />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="edit-budget-currency">
+                                    Currency
+                                </Label>
+                                <Select
+                                    id="edit-budget-currency"
+                                    value={editForm.data.currency_code}
+                                    onChange={(event) =>
+                                        editForm.setData(
+                                            'currency_code',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    {currencies.map((currency) => (
+                                        <option key={currency} value={currency}>
+                                            {currency}
+                                        </option>
+                                    ))}
+                                </Select>
+                                <InputError
+                                    message={editForm.errors.currency_code}
+                                />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="edit-budget-period">

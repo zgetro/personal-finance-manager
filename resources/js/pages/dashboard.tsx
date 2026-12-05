@@ -59,6 +59,8 @@ type BudgetRow = {
     name: string;
     amount_minor: number;
     spent_minor: number;
+    base_amount_minor: number;
+    base_spent_minor: number;
     percent: number;
     period: string;
 };
@@ -68,6 +70,7 @@ type GoalRow = {
     target_minor: number;
     contributed_minor: number;
     percent: number;
+    currency_code: string;
     target_date: string | null;
 };
 type CategoryRow = {
@@ -455,12 +458,12 @@ export default function Dashboard({
                                             <span>{budget.name}</span>
                                             <span className="text-muted-foreground tabular-nums">
                                                 {formatMoney(
-                                                    budget.spent_minor,
+                                                    budget.base_spent_minor,
                                                     currency,
                                                 )}{' '}
                                                 /{' '}
                                                 {formatMoney(
-                                                    budget.amount_minor,
+                                                    budget.base_amount_minor,
                                                     currency,
                                                 )}
                                             </span>
@@ -514,12 +517,12 @@ export default function Dashboard({
                                         <p className="mt-1.5 text-xs text-muted-foreground">
                                             {formatMoney(
                                                 goal.contributed_minor,
-                                                currency,
+                                                goal.currency_code,
                                             )}{' '}
                                             of{' '}
                                             {formatMoney(
                                                 goal.target_minor,
-                                                currency,
+                                                goal.currency_code,
                                             )}
                                             {goal.target_date
                                                 ? ` · by ${goal.target_date}`

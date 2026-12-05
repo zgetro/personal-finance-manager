@@ -62,7 +62,7 @@ abstract class Controller
     }
 
     /**
-     * @return array<int, array{value: int, label: string, can_view_all_finances: bool}>
+     * @return array<int, array{value: int, label: string, role: string, currency_code: string}>
      */
     protected function memberOptions(Request $request, Household $household): array
     {
@@ -73,6 +73,7 @@ abstract class Controller
                 'value' => $member->user_id,
                 'label' => $member->user->name,
                 'role' => $member->role->label(),
+                'currency_code' => $member->resolvedCurrency(),
             ])
             ->values()
             ->all();

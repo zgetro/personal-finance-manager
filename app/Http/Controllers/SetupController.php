@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\HouseholdProvisioner;
 use App\Support\Countries;
+use App\Support\Currencies;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,7 +20,7 @@ class SetupController extends Controller
 
         return Inertia::render('setup', [
             'countries' => Countries::options(),
-            'currencies' => ['INR', 'USD', 'GBP', 'EUR', 'AED', 'SGD', 'AUD', 'CAD'],
+            'currencies' => Currencies::codes(),
             'defaults' => [
                 'name' => $request->user()->name."'s household",
                 'country_code' => 'IN',

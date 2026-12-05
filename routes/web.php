@@ -11,6 +11,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\HouseholdController;
+use App\Http\Controllers\Settings\PluginController;
 use App\Http\Controllers\Settings\PrivacyController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\TransactionController;
@@ -88,6 +89,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             Route::get('privacy', [PrivacyController::class, 'edit'])->name('privacy.edit');
             Route::patch('privacy', [PrivacyController::class, 'update'])->name('privacy.update');
+
+            Route::get('plugins', [PluginController::class, 'index'])->name('plugins.index');
+            Route::patch('plugins/{key}/toggle', [PluginController::class, 'toggle'])->name('plugins.toggle');
+            Route::post('plugins/{key}/check', [PluginController::class, 'check'])->name('plugins.check');
+            Route::put('plugins/{key}/dependencies/{dependency}/key', [PluginController::class, 'storeDependencyKey'])->name('plugins.dependencies.key.store');
+            Route::delete('plugins/{key}/dependencies/{dependency}/key', [PluginController::class, 'destroyDependencyKey'])->name('plugins.dependencies.key.destroy');
 
             Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
             Route::post('api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');

@@ -12,10 +12,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $household_id
  * @property int $user_id
  * @property HouseholdRole $role
+ * @property string|null $currency_code
  * @property bool $can_view_all_finances
  * @property array<string, mixed>|null $permissions
  */
-#[Fillable(['household_id', 'user_id', 'role', 'can_view_all_finances', 'permissions', 'joined_at'])]
+#[Fillable(['household_id', 'user_id', 'role', 'currency_code', 'can_view_all_finances', 'permissions', 'joined_at'])]
 class HouseholdMember extends Model
 {
     protected function casts(): array
@@ -47,5 +48,10 @@ class HouseholdMember extends Model
     public function isAdmin(): bool
     {
         return $this->role->canManageHousehold();
+    }
+
+    public function resolvedCurrency(): string
+    {
+        return $this->currency_code ?? $this->household->currency_code;
     }
 }

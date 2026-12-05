@@ -23,6 +23,7 @@ class HouseholdProvisioner
                 'household_id' => $household->id,
                 'user_id' => $owner->id,
                 'role' => HouseholdRole::Owner,
+                'currency_code' => $household->currency_code,
                 'can_view_all_finances' => true,
                 'joined_at' => now(),
             ]);

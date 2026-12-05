@@ -10,6 +10,7 @@ import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { index as apiTokens } from '@/routes/settings/api-tokens';
 import { edit as editHousehold } from '@/routes/settings/household';
+import { index as pluginsIndex } from '@/routes/settings/plugins';
 import { edit as editPrivacy } from '@/routes/settings/privacy';
 import type { NavItem } from '@/types';
 
@@ -32,6 +33,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Household',
         href: editHousehold(),
+        icon: null,
+    },
+    {
+        title: 'Plugins',
+        href: pluginsIndex(),
         icon: null,
     },
     {

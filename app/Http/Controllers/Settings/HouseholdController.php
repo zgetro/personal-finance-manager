@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMember;
 use App\Notifications\HouseholdInvitationNotification;
+use App\Services\CurrencyExchange;
 use App\Support\Countries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ use Throwable;
 
 class HouseholdController extends Controller
 {
-    public function edit(Request $request): Response
+    public function edit(Request $request, CurrencyExchange $exchange): Response
     {
         $household = $this->household($request);
         $membership = $this->membership($request);
@@ -34,6 +35,7 @@ class HouseholdController extends Controller
                 'email' => $member->user->email,
                 'role' => $member->role->value,
                 'role_label' => $member->role->label(),
+                'currency_code' => $member->resolvedCurrency(),
                 'can_view_all_finances' => $member->can_view_all_finances,
                 'joined_at' => $member->joined_at?->format('d M Y'),
             ]);
@@ -47,6 +49,7 @@ class HouseholdController extends Controller
                 'id' => $invitation->id,
                 'email' => $invitation->email,
                 'role' => $invitation->role,
+                'currency_code' => $invitation->currency_code ?? $household->currency_code,
                 'token' => $invitation->token,
                 'expires_at' => $invitation->expires_at?->format('d M Y'),
                 'is_pending' => $invitation->isPending(),
@@ -65,7 +68,8 @@ class HouseholdController extends Controller
             'invitations' => $invitations,
             'canManage' => $membership->isAdmin(),
             'countries' => Countries::options(),
-            'currencies' => ['INR', 'USD', 'GBP', 'EUR', 'AED', 'SGD', 'AUD', 'CAD'],
+            'currencies' => $exchange->availableCurrencies($household->currency_code),
+            'currencyOptions' => $exchange->currencyOptions($household->currency_code),
             'roles' => HouseholdRole::options(),
             'timezones' => ['Asia/Kolkata', 'America/New_York', 'Europe/London', 'Asia/Dubai', 'Asia/Singapore', 'Australia/Sydney', 'America/Toronto', 'Europe/Berlin'],
         ]);
@@ -95,7 +99,7 @@ class HouseholdController extends Controller
         return back();
     }
 
-    public function storeInvitation(Request $request): RedirectResponse
+    public function storeInvitation(Request $request, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
 
@@ -104,6 +108,7 @@ class HouseholdController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'role' => ['required', Rule::in(['admin', 'member', 'viewer'])],
+            'currency_code' => ['nullable', 'string', 'size:3', Rule::in($exchange->availableCurrencies($household->currency_code))],
         ]);
 
         $existingMember = $household->users()->where('email', $validated['email'])->exists();
@@ -113,6 +118,7 @@ class HouseholdController extends Controller
             'invited_by' => $request->user()->id,
             'email' => $validated['email'],
             'role' => $validated['role'],
+            'currency_code' => strtoupper($validated['currency_code'] ?? $household->currency_code),
             'token' => Str::random(48),
             'expires_at' => now()->addDays(7),
         ]);
@@ -127,6 +133,7 @@ class HouseholdController extends Controller
         $this->audit($request, 'household.invitation_sent', $invitation, [], [
             'email' => $invitation->email,
             'role' => $invitation->role,
+            'currency_code' => $invitation->currency_code,
         ]);
 
         Inertia::flash('toast', [
@@ -151,7 +158,7 @@ class HouseholdController extends Controller
         return back();
     }
 
-    public function updateMember(Request $request, HouseholdMember $member): RedirectResponse
+    public function updateMember(Request $request, HouseholdMember $member, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
         abort_unless($member->household_id === $household->id, 404);
@@ -160,14 +167,27 @@ class HouseholdController extends Controller
 
         $validated = $request->validate([
             'role' => ['required', Rule::in(['admin', 'member', 'viewer'])],
+            'currency_code' => ['nullable', 'string', 'size:3', Rule::in($exchange->availableCurrencies($household->currency_code))],
             'can_view_all_finances' => ['required', 'boolean'],
         ]);
 
-        $old = ['role' => $member->role->value, 'can_view_all_finances' => $member->can_view_all_finances];
-        $member->update($validated);
+        $old = [
+            'role' => $member->role->value,
+            'currency_code' => $member->resolvedCurrency(),
+            'can_view_all_finances' => $member->can_view_all_finances,
+        ];
+
+        $member->update([
+            'role' => $validated['role'],
+            'currency_code' => isset($validated['currency_code'])
+                ? strtoupper($validated['currency_code'])
+                : $member->currency_code,
+            'can_view_all_finances' => $validated['can_view_all_finances'],
+        ]);
 
         $this->audit($request, 'household.member_permissions_updated', $member, $old, [
             'role' => $member->role->value,
+            'currency_code' => $member->resolvedCurrency(),
             'can_view_all_finances' => $member->can_view_all_finances,
         ]);
 

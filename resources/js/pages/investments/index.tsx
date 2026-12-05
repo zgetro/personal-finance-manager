@@ -54,7 +54,7 @@ type Asset = {
 
 type Option = { value: string; label: string };
 type Account = { id: number; name: string; currency_code: string };
-type Member = { value: number; label: string; role: string };
+type Member = { value: number; label: string; role: string; currency_code: string };
 
 type Props = {
     assets: Asset[];
@@ -68,6 +68,7 @@ type Props = {
     assetTypes: Option[];
     accounts: Account[];
     members: Member[];
+    currencies: string[];
     baseCurrency: string;
 };
 
@@ -78,6 +79,7 @@ export default function InvestmentsIndex({
     assetTypes,
     accounts,
     members,
+    currencies,
     baseCurrency,
 }: Props) {
     const [createOpen, setCreateOpen] = useState(false);
@@ -258,16 +260,7 @@ export default function InvestmentsIndex({
                                                 )
                                             }
                                         >
-                                            {[
-                                                'INR',
-                                                'USD',
-                                                'GBP',
-                                                'EUR',
-                                                'AED',
-                                                'SGD',
-                                                'AUD',
-                                                'CAD',
-                                            ].map((currency) => (
+                                            {currencies.map((currency) => (
                                                 <option
                                                     key={currency}
                                                     value={currency}

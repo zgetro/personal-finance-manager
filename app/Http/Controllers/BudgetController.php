@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\BudgetPeriod;
 use App\Models\Budget;
+use App\Services\CurrencyExchange;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Inertia\Response;
 
 class BudgetController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, CurrencyExchange $exchange): Response
     {
         $household = $this->household($request);
 
@@ -22,8 +23,9 @@ class BudgetController extends Controller
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->get()
-            ->map(function (Budget $budget) use ($household) {
+            ->map(function (Budget $budget) use ($household, $exchange) {
                 $spent = $budget->spentMinor();
+                $currency = $budget->resolvedCurrency();
 
                 return [
                     'id' => $budget->id,
@@ -31,6 +33,8 @@ class BudgetController extends Controller
                     'amount_minor' => $budget->amount_minor,
                     'spent_minor' => $spent,
                     'remaining_minor' => $budget->amount_minor - $spent,
+                    'base_amount_minor' => $exchange->convert($budget->amount_minor, $currency, $household->currency_code) ?? $budget->amount_minor,
+                    'base_spent_minor' => $exchange->convert($spent, $currency, $household->currency_code) ?? $spent,
                     'percent' => $budget->amount_minor > 0 ? (int) min(100, round($spent / $budget->amount_minor * 100)) : 0,
                     'period' => $budget->period->value,
                     'period_label' => $budget->period->label(),
@@ -43,7 +47,7 @@ class BudgetController extends Controller
                     'category_id' => $budget->category_id,
                     'category_color' => $budget->category?->color ?? '#94a3b8',
                     'member' => $budget->member?->name,
-                    'currency_code' => $household->currency_code,
+                    'currency_code' => $budget->resolvedCurrency(),
                 ];
             });
 
@@ -52,17 +56,19 @@ class BudgetController extends Controller
             'categories' => $household->categories()->where('type', 'expense')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']),
             'members' => $this->memberOptions($request, $household),
             'periods' => BudgetPeriod::options(),
+            'currencies' => $exchange->availableCurrencies($household->currency_code),
             'baseCurrency' => $household->currency_code,
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'amount' => ['required', 'numeric', 'gt:0'],
+            'currency_code' => ['nullable', 'string', 'size:3', Rule::in($exchange->availableCurrencies($household->currency_code))],
             'period' => ['required', Rule::enum(BudgetPeriod::class)],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
@@ -70,12 +76,15 @@ class BudgetController extends Controller
             'member_id' => ['nullable', 'integer', Rule::exists('household_members', 'user_id')->where('household_id', $household->id)],
         ]);
 
+        $currency = strtoupper($validated['currency_code'] ?? $household->currency_code);
+
         $budget = Budget::create([
             'household_id' => $household->id,
             'member_id' => $validated['member_id'] ?? null,
             'category_id' => $validated['category_id'] ?? null,
             'name' => $validated['name'],
-            'amount_minor' => Money::toMinor($validated['amount'], $household->currency_code),
+            'amount_minor' => Money::toMinor($validated['amount'], $currency),
+            'currency_code' => $currency,
             'period' => $validated['period'],
             'starts_on' => $validated['starts_on'],
             'ends_on' => $validated['ends_on'] ?? null,
@@ -89,7 +98,7 @@ class BudgetController extends Controller
         return back();
     }
 
-    public function update(Request $request, Budget $budget): RedirectResponse
+    public function update(Request $request, Budget $budget, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
         abort_unless($budget->household_id === $household->id, 404);
@@ -97,6 +106,7 @@ class BudgetController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'amount' => ['required', 'numeric', 'gt:0'],
+            'currency_code' => ['nullable', 'string', 'size:3', Rule::in($exchange->availableCurrencies($household->currency_code))],
             'period' => ['required', Rule::enum(BudgetPeriod::class)],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
@@ -104,10 +114,13 @@ class BudgetController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
-        $old = $budget->only(['name', 'amount_minor', 'period', 'is_active']);
+        $currency = strtoupper($validated['currency_code'] ?? $budget->resolvedCurrency());
+
+        $old = $budget->only(['name', 'amount_minor', 'currency_code', 'period', 'is_active']);
         $budget->update([
             'name' => $validated['name'],
-            'amount_minor' => Money::toMinor($validated['amount'], $household->currency_code),
+            'amount_minor' => Money::toMinor($validated['amount'], $currency),
+            'currency_code' => $currency,
             'period' => $validated['period'],
             'starts_on' => $validated['starts_on'],
             'ends_on' => $validated['ends_on'] ?? null,

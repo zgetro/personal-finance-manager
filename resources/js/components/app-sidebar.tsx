@@ -5,6 +5,7 @@ import {
     LayoutGrid,
     LineChart,
     PiggyBank,
+    Puzzle,
     Settings,
     Tags,
     Target,
@@ -32,6 +33,7 @@ import { index as importsIndex } from '@/routes/imports';
 import { index as investmentsIndex } from '@/routes/investments';
 import { index as reportsIndex } from '@/routes/reports';
 import { edit as householdSettings } from '@/routes/settings/household';
+import { index as pluginsIndex } from '@/routes/settings/plugins';
 import { index as transactionsIndex } from '@/routes/transactions';
 import type { NavItem } from '@/types';
 
@@ -80,6 +82,11 @@ const mainNavItems: NavItem[] = [
         title: 'Reports',
         href: reportsIndex(),
         icon: BarChart3,
+    },
+    {
+        title: 'Plugins',
+        href: pluginsIndex(),
+        icon: Puzzle,
     },
     {
         title: 'Settings',

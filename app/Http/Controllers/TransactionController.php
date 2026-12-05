@@ -7,6 +7,7 @@ use App\Enums\TransactionType;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Services\CurrencyExchange;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -78,7 +79,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, CurrencyExchange $exchange): RedirectResponse
     {
         $household = $this->household($request);
         $this->membership($request);
@@ -99,6 +100,9 @@ class TransactionController extends Controller
         $account = $this->visibleAccounts($request->user(), $household)->whereKey($validated['account_id'])->firstOrFail();
         $type = TransactionType::from($validated['type']);
         $amountMinor = Money::toMinor($validated['amount'], $account->currency_code);
+        $baseAmountMinor = $exchange->convert($amountMinor, $account->currency_code, $household->currency_code)
+            ?? $amountMinor;
+        $exchangeRate = $exchange->rate($account->currency_code, $household->currency_code) ?? 1.0;
         $categoryId = $validated['category_id'] ?? null;
 
         if ($type === TransactionType::Transfer) {
@@ -116,6 +120,13 @@ class TransactionController extends Controller
                 ->where('type', TransactionType::Transfer->value)
                 ->first();
 
+            $targetAmountMinor = $account->currency_code === $target->currency_code
+                ? $amountMinor
+                : ($exchange->convert($amountMinor, $account->currency_code, $target->currency_code) ?? $amountMinor);
+            $targetBaseMinor = $exchange->convert($targetAmountMinor, $target->currency_code, $household->currency_code)
+                ?? $targetAmountMinor;
+            $targetExchangeRate = $exchange->rate($target->currency_code, $household->currency_code) ?? 1.0;
+
             $out = Transaction::create([
                 'household_id' => $household->id,
                 'account_id' => $account->id,
@@ -124,7 +135,8 @@ class TransactionController extends Controller
                 'transaction_date' => $validated['transaction_date'],
                 'description' => $validated['description'],
                 'amount_minor' => $amountMinor,
-                'base_amount_minor' => $amountMinor,
+                'base_amount_minor' => $baseAmountMinor,
+                'exchange_rate' => $exchangeRate,
                 'currency_code' => $account->currency_code,
                 'direction' => 'debit',
                 'type' => TransactionType::Transfer,
@@ -143,8 +155,9 @@ class TransactionController extends Controller
                 'category_id' => $transferCategory?->id,
                 'transaction_date' => $validated['transaction_date'],
                 'description' => $validated['description'],
-                'amount_minor' => $amountMinor,
-                'base_amount_minor' => $amountMinor,
+                'amount_minor' => $targetAmountMinor,
+                'base_amount_minor' => $targetBaseMinor,
+                'exchange_rate' => $targetExchangeRate,
                 'currency_code' => $target->currency_code,
                 'direction' => 'credit',
                 'type' => TransactionType::Transfer,
@@ -175,7 +188,8 @@ class TransactionController extends Controller
             'description' => $validated['description'],
             'merchant' => $validated['merchant'] ?? null,
             'amount_minor' => $amountMinor,
-            'base_amount_minor' => $amountMinor,
+            'base_amount_minor' => $baseAmountMinor,
+            'exchange_rate' => $exchangeRate,
             'currency_code' => $account->currency_code,
             'direction' => $validated['direction'],
             'type' => $type,
@@ -272,7 +286,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function update(Request $request, Transaction $transaction): RedirectResponse
+    public function update(Request $request, Transaction $transaction, CurrencyExchange $exchange): RedirectResponse
     {
         $this->authorize('update', $transaction);
         $household = $this->household($request);
@@ -291,6 +305,9 @@ class TransactionController extends Controller
         $old = $transaction->only(['category_id', 'type', 'description', 'merchant', 'amount_minor', 'direction', 'transaction_date', 'notes']);
 
         $amountMinor = Money::toMinor($validated['amount'], $transaction->currency_code);
+        $baseAmountMinor = $exchange->convert($amountMinor, $transaction->currency_code, $household->currency_code)
+            ?? $amountMinor;
+        $exchangeRate = $exchange->rate($transaction->currency_code, $household->currency_code) ?? 1.0;
 
         $transaction->update([
             'category_id' => $validated['category_id'] ?? null,
@@ -298,7 +315,8 @@ class TransactionController extends Controller
             'description' => $validated['description'],
             'merchant' => $validated['merchant'] ?? null,
             'amount_minor' => $amountMinor,
-            'base_amount_minor' => $amountMinor,
+            'base_amount_minor' => $baseAmountMinor,
+            'exchange_rate' => $exchangeRate,
             'direction' => $validated['direction'],
             'transaction_date' => $validated['transaction_date'],
             'notes' => $validated['notes'] ?? null,

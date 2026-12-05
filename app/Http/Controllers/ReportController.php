@@ -53,7 +53,10 @@ class ReportController extends Controller
             'budgets' => $reports->budgetProgress($household),
             'topMerchants' => $topMerchants,
             'currency' => $household->currency_code,
-            'conversionNote' => 'Report totals use each transaction\'s stored base amount in '.$household->currency_code.'. The original currency and amount remain on every transaction.',
+            'currencyBreakdown' => $reports->currencyBreakdown($household, $from, $to),
+            'conversionMeta' => $reports->conversionMeta($household),
+            'conversionNote' => 'Report totals convert every amount into '.$household->currency_code
+                .' using the exchange rate stored with each transaction. Original amounts and currencies remain unchanged.',
         ]);
     }
 

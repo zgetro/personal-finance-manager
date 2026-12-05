@@ -6,6 +6,8 @@ use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMember;
 use App\Models\User;
 use App\Notifications\HouseholdInvitationNotification;
+use App\Plugins\PluginManager;
+use App\Services\CurrencyExchange;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -163,4 +165,37 @@ test('creating an invitation emails the invited address', function () {
         fn (HouseholdInvitationNotification $notification, array $channels, object $notifiable) => $notification->invitation->is($invitation)
             && $notifiable->routes['mail'] === 'invitee@example.com',
     );
+});
+
+test('an invitation stores the invited member earning currency', function () {
+    Notification::fake();
+
+    app(PluginManager::class)->setEnabled(CurrencyExchange::PLUGIN_KEY, true);
+
+    $owner = User::factory()->create();
+    $household = createInvitationHousehold($owner);
+
+    $this->actingAs($owner)
+        ->post(route('settings.household.invitations.store'), [
+            'email' => 'abroad@example.com',
+            'role' => 'member',
+            'currency_code' => 'USD',
+        ])
+        ->assertRedirect();
+
+    $invitation = HouseholdInvitation::query()->firstOrFail();
+
+    expect($invitation->currency_code)->toBe('USD');
+
+    auth()->logout();
+
+    $this->post(route('invitations.store', $invitation->token), [
+        'name' => 'Abroad Member',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertRedirect();
+
+    $member = HouseholdMember::query()->where('household_id', $household->id)->latest('id')->firstOrFail();
+
+    expect($member->currency_code)->toBe('USD');
 });
