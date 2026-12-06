@@ -39,6 +39,14 @@ class CurrencyExchangePlugin implements PluginContract
         return false;
     }
 
+    public function licensePolicy(): array
+    {
+        return [
+            'required' => false,
+            'term' => 'perpetual',
+        ];
+    }
+
     public function dependencies(): array
     {
         $config = config('plugins.currency_exchange');

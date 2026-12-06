@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Licensing\LicenseException;
 use App\Models\Plugin;
 use App\Models\PluginDependency;
 use App\Plugins\PluginManager;
@@ -64,11 +65,22 @@ class PluginController extends Controller
     {
         abort_unless($this->membership($request)->isAdmin(), 403);
 
+        $household = $this->household($request);
+
         $validated = $request->validate([
             'enabled' => ['required', 'boolean'],
         ]);
 
-        $manager->setEnabled($key, (bool) $validated['enabled']);
+        try {
+            $manager->setEnabled($key, (bool) $validated['enabled'], $household);
+        } catch (LicenseException $exception) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => $exception->getMessage(),
+            ]);
+
+            return back();
+        }
 
         if ($validated['enabled']) {
             $manager->check($key);

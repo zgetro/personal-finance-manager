@@ -2,6 +2,8 @@
 
 namespace App\Plugins;
 
+use App\Licensing\LicenseManager;
+use App\Models\Household;
 use App\Models\Plugin as PluginModel;
 use App\Models\PluginDependency;
 use App\Plugins\Contracts\Plugin as PluginContract;
@@ -10,6 +12,8 @@ use Throwable;
 
 class PluginManager
 {
+    public function __construct(private readonly LicenseManager $licenses) {}
+
     /**
      * @return array<int, PluginContract>
      */
@@ -162,11 +166,15 @@ class PluginManager
             ->value('is_enabled');
     }
 
-    public function setEnabled(string $key, bool $enabled): PluginModel
+    public function setEnabled(string $key, bool $enabled, ?Household $household = null): PluginModel
     {
         $definition = $this->find($key);
 
         abort_if($definition === null, 404);
+
+        if ($enabled) {
+            $this->licenses->assertModuleActive($household, $key);
+        }
 
         $plugin = $this->record($definition);
         $plugin->update([

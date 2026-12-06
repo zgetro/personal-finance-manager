@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -117,6 +118,14 @@ class Household extends Model
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class);
+    }
+
+    /**
+     * @return HasOne<HouseholdLicense, $this>
+     */
+    public function license(): HasOne
+    {
+        return $this->hasOne(HouseholdLicense::class);
     }
 
     public function memberFor(User $user): ?HouseholdMember

@@ -11,6 +11,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\HouseholdController;
+use App\Http\Controllers\Settings\LicenseController;
 use App\Http\Controllers\Settings\PluginController;
 use App\Http\Controllers\Settings\PrivacyController;
 use App\Http\Controllers\SetupController;
@@ -95,6 +96,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('plugins/{key}/check', [PluginController::class, 'check'])->name('plugins.check');
             Route::put('plugins/{key}/dependencies/{dependency}/key', [PluginController::class, 'storeDependencyKey'])->name('plugins.dependencies.key.store');
             Route::delete('plugins/{key}/dependencies/{dependency}/key', [PluginController::class, 'destroyDependencyKey'])->name('plugins.dependencies.key.destroy');
+
+            Route::get('license', [LicenseController::class, 'index'])->name('license.index');
+            Route::post('license', [LicenseController::class, 'store'])->name('license.store');
+            Route::delete('license', [LicenseController::class, 'destroy'])->name('license.destroy');
 
             Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
             Route::post('api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');

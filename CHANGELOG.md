@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Offline module licensing and activation.** Paid modules now ship locked and are unlocked with a signed `PFL1` activation key issued by the external business portal; verification is fully offline using an Ed25519 public key, so the self-hosted app never needs to call home or own payment state. Keys bind to the household and a singleton installation ID, declare per-module perpetual or fixed terms, and are re-verified on every license read so the database is never treated as authority. The app stores only entitlements, exposes `Settings → License` to activate, replace, or deactivate a key, and gates module enablement in `PluginManager::setEnabled()`. A non-production `license:issue` helper can mint keys for local testing; the private key never ships. Affects `app/Licensing/`, `app/Models/{Installation,HouseholdLicense,LicenseEntitlement}.php`, `app/Enums/LicenseTerm.php`, `app/Plugins/`, `app/Http/Controllers/Settings/LicenseController.php`, `app/Console/Commands/IssueLicense.php`, `config/licensing.php`, the three licensing migrations, and `resources/js/pages/settings/license.tsx`.
 - **Multi-Currency Support plugin.** Household members can earn and keep accounts in their own currencies while balances, budgets, goals, investments, and reports stay accurate in the household base currency. It ships as a built-in, opt-in plugin that is disabled by default; switching it off restricts currency choices to the household base currency and stops cross-currency conversions. Affects `app/Plugins/`, `app/Services/CurrencyExchange.php`, the account, investment, goal, budget, and household controllers, and the Plugins settings page.
 - **Third-party dependency tracking and API usage log.** The plugin declares its exchange-rate provider as a third-party dependency, showing free/paid status, API-key requirements, registration and documentation links, and a live dependency status. Provider API keys are stored encrypted with a masked hint, and every request is logged with the endpoint (query string stripped), HTTP status, latency, and a one-way key fingerprint. The default provider is frankfurter.dev (ECB reference rates, free, no key required). Affects `plugin_dependencies`, `api_usage_logs`, `app/Services/ApiUsageLogger.php`, `app/Plugins/PluginManager.php`, and `resources/js/pages/settings/plugins.tsx`.
 - **Passkey enrollment after registration.** New users are redirected to `/register/passkey` after signing up and can add a passkey immediately, with a "Skip for now" link to the dashboard. The registration response marks the just-entered password as confirmed so the passkey management endpoints are usable without a second confirmation prompt. Affects `app/Http/Responses/RegisterResponse.php`, `app/Providers/FortifyServiceProvider.php`, `routes/web.php`, and `resources/js/pages/auth/passkey-setup.tsx`.
@@ -11,6 +12,7 @@
 
 ### Changed
 
+- **Plugins declare their own license policy.** `Plugin::licensePolicy()` lets each module declare whether a license is required and whether it is perpetual or fixed-term, and the app enforces that declared term so the portal cannot sell a lifetime module as fixed-term (or the reverse). `CurrencyExchangePlugin` remains free so V1 behaviour is unchanged.
 - **Currency choices follow the plugin and its provider.** Invitations, household members, accounts, budgets, goals, and investments validate currencies against the plugin's provider-supported list, and reports convert foreign activity into the household base currency. `currency:refresh` only calls the provider while the plugin is enabled, and switching providers removes quotes left behind by the previous provider so stale rates cannot be reused.
 - **Invitation links now ask the invitee to set a password.** Opening an invitation link as a guest renders a set-password page instead of redirecting to login. Submitting it creates a verified account for the invited email, joins the household, logs the user in, and continues to passkey enrollment. Affects `app/Http/Controllers/InvitationController.php`, `routes/web.php`, and `resources/js/pages/auth/accept-invitation.tsx`.
 - Existing accounts invited to a household are sent to login with the invitation as the intended destination; the invitation is accepted after they authenticate.
@@ -23,13 +25,21 @@
 
 ### Security
 
+- **License tamper and replay protection.** A stored key that no longer verifies is marked `invalid` and audited as `license.tampered`; an older key cannot replace a newer activation, and a key issued for another household or installation is rejected. Clock rollback beyond a one-day tolerance is refused using a persisted `installations.last_seen_at`, and fixed-term modules expire without deleting household data.
 - Provider API keys are encrypted at rest and never rendered in full. API usage logs record only a SHA-256 fingerprint and strip query strings, so keys and request parameters are not persisted in the log.
 - Invitation links can only create accounts for emails that do not already exist. An existing account's password is never changed through an invitation token; the user must authenticate, and the invitation email must match the authenticated account.
 - Invitation tokens remain single-use, expiring after seven days, and are rejected after acceptance, revocation, or expiry.
 
 ### Verification
 
-- `php artisan test --compact`: **77 passed, 386 assertions**.
+- Branch `v2-goals-module-commerce`, uncommitted changes on top of `9baf676`.
+- `php artisan test --compact`: **98 passed, 528 assertions**.
+- `npx tsc --noEmit`: pass.
+- `npm run build`: pass.
+- `vendor/bin/pint --dirty --format agent`: pass.
+- `vendor/bin/phpstan analyse` on the licensing, plugin, model, controller, and command paths: pass. Whole-app PHPStan still reports pre-existing errors outside this change.
+- Added `tests/Feature/LicenseActivationTest.php` covering activation, signature/household/installation binding, term policy enforcement, expiry, replay, clock rollback, tamper detection, enablement gating, and deactivation. Licensed test modules live in `tests/Fixtures/`.
+- Manually activated and deactivated a key in the local Herd preview to verify the `Settings → License` page.
 - `npx tsc --noEmit`: pass.
 - `npm run build`: pass.
 - `vendor/bin/pint --dirty --format agent`: pass.
