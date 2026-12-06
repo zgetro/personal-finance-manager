@@ -76,6 +76,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(Account::class, 'member_id');
     }
 
+    /**
+     * Accounts this user can access as a primary or joint holder.
+     *
+     * @return BelongsToMany<Account, $this>
+     */
+    public function heldAccounts(): BelongsToMany
+    {
+        return $this->belongsToMany(Account::class, 'account_holders')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
     public function household(): ?Household
     {
         if ($this->relationLoaded('households')) {

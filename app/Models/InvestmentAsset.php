@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -71,6 +72,14 @@ class InvestmentAsset extends Model
     public function valuations(): HasMany
     {
         return $this->hasMany(InvestmentValuation::class);
+    }
+
+    /**
+     * @return HasOne<DepositDetail, $this>
+     */
+    public function depositDetail(): HasOne
+    {
+        return $this->hasOne(DepositDetail::class);
     }
 
     public function gainLossMinor(): int

@@ -45,9 +45,11 @@ type AccountRow = {
     type: string;
     institution: string | null;
     currency_code: string;
+    last4: string | null;
     balance_minor: number;
     is_liability: boolean;
     member: string;
+    owners: string[];
 };
 
 type BudgetRow = {
@@ -399,9 +401,15 @@ export default function ReportsIndex({
                                     >
                                         <span className="min-w-0 truncate text-muted-foreground">
                                             {account.name}
+                                            {account.last4 && (
+                                                <span className="font-mono text-muted-foreground/70">
+                                                    {' '}
+                                                    · •••• {account.last4}
+                                                </span>
+                                            )}
                                             <span className="text-muted-foreground/70">
                                                 {' '}
-                                                · {account.member}
+                                                · {account.owners.join(' & ')}
                                             </span>
                                         </span>
                                         <span

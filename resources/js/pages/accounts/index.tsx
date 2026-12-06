@@ -29,6 +29,14 @@ import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { index, show, store } from '@/routes/accounts';
 
+type AccountOwner = {
+    id: number;
+    name: string;
+    initials: string;
+    role: string;
+    is_primary: boolean;
+};
+
 type AccountRow = {
     id: number;
     name: string;
@@ -37,10 +45,14 @@ type AccountRow = {
     type_label: string;
     currency_code: string;
     masked_number: string | null;
+    last4: string | null;
     status: string;
     balance_minor: number;
     is_liability: boolean;
     member: string;
+    owners: AccountOwner[];
+    owners_label: string;
+    is_joint: boolean;
     transactions_count: number;
 };
 
@@ -81,8 +93,28 @@ export default function AccountsIndex({
         opening_balance: '',
         opening_balance_date: new Date().toISOString().slice(0, 10),
         member_id: members[0]?.value?.toString() ?? '',
+        holder_ids: [] as string[],
         notes: '',
     });
+
+    const toggleJointOwner = (memberId: number) => {
+        const value = memberId.toString();
+
+        form.setData(
+            'holder_ids',
+            form.data.holder_ids.includes(value)
+                ? form.data.holder_ids.filter((id) => id !== value)
+                : [...form.data.holder_ids, value],
+        );
+    };
+
+    const setPrimaryOwner = (memberId: string) => {
+        form.setData('member_id', memberId);
+        form.setData(
+            'holder_ids',
+            form.data.holder_ids.filter((id) => id !== memberId),
+        );
+    };
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
@@ -221,10 +253,11 @@ export default function AccountsIndex({
                                     </div>
                                     <div className="grid gap-2">
                                         <Label htmlFor="masked_number">
-                                            Masked reference
+                                            Account number (last 4 digits)
                                         </Label>
                                         <Input
                                             id="masked_number"
+                                            inputMode="numeric"
                                             value={form.data.masked_number}
                                             onChange={(event) =>
                                                 form.setData(
@@ -232,7 +265,7 @@ export default function AccountsIndex({
                                                     event.target.value,
                                                 )
                                             }
-                                            placeholder="•••• 4821"
+                                            placeholder="4821"
                                         />
                                     </div>
                                 </div>
@@ -281,15 +314,14 @@ export default function AccountsIndex({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="member_id">Owner</Label>
+                                    <Label htmlFor="member_id">
+                                        Primary owner
+                                    </Label>
                                     <Select
                                         id="member_id"
                                         value={form.data.member_id}
                                         onChange={(event) =>
-                                            form.setData(
-                                                'member_id',
-                                                event.target.value,
-                                            )
+                                            setPrimaryOwner(event.target.value)
                                         }
                                     >
                                         {members.map((member) => (
@@ -305,6 +337,54 @@ export default function AccountsIndex({
                                         message={form.errors.member_id}
                                     />
                                 </div>
+
+                                {members.length > 1 && (
+                                    <div className="grid gap-2">
+                                        <Label>Joint owners</Label>
+                                        <p className="text-xs text-muted-foreground">
+                                            Joint owners can view the account
+                                            and add transactions. The primary
+                                            owner manages access.
+                                        </p>
+                                        <div className="flex flex-wrap gap-2">
+                                            {members
+                                                .filter(
+                                                    (member) =>
+                                                        member.value.toString() !==
+                                                        form.data.member_id,
+                                                )
+                                                .map((member) => {
+                                                    const selected =
+                                                        form.data.holder_ids.includes(
+                                                            member.value.toString(),
+                                                        );
+
+                                                    return (
+                                                        <button
+                                                            key={member.value}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                toggleJointOwner(
+                                                                    member.value,
+                                                                )
+                                                            }
+                                                            className={cn(
+                                                                'rounded-full border px-3 py-1 text-xs transition',
+                                                                selected
+                                                                    ? 'border-primary bg-primary text-primary-foreground'
+                                                                    : 'bg-background hover:border-primary/40',
+                                                            )}
+                                                        >
+                                                            {member.label}
+                                                        </button>
+                                                    );
+                                                })}
+                                        </div>
+                                        <InputError
+                                            message={form.errors.holder_ids}
+                                        />
+                                    </div>
+                                )}
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="notes">Notes</Label>
@@ -394,25 +474,41 @@ export default function AccountsIndex({
                                     )}
                                 >
                                     <div className="flex items-start justify-between gap-3">
-                                        <div className="flex items-center gap-3">
-                                            <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
                                                 <Icon className="size-5" />
                                             </span>
-                                            <div>
-                                                <Link
-                                                    href={show({
-                                                        account: account.id,
-                                                    })}
-                                                    className="font-medium hover:underline"
-                                                >
-                                                    {account.name}
-                                                </Link>
+                                            <div className="min-w-0">
+                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                    <Link
+                                                        href={show({
+                                                            account: account.id,
+                                                        })}
+                                                        className="font-medium hover:underline"
+                                                    >
+                                                        {account.name}
+                                                    </Link>
+                                                    {account.last4 && (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="font-mono text-[10px] tracking-wide"
+                                                        >
+                                                            ••••{' '}
+                                                            {account.last4}
+                                                        </Badge>
+                                                    )}
+                                                    {account.is_joint && (
+                                                        <Badge
+                                                            variant="secondary"
+                                                            className="text-[10px]"
+                                                        >
+                                                            Joint
+                                                        </Badge>
+                                                    )}
+                                                </div>
                                                 <p className="text-xs text-muted-foreground">
                                                     {account.institution ??
                                                         account.type_label}
-                                                    {account.masked_number
-                                                        ? ` · ${account.masked_number}`
-                                                        : ''}
                                                 </p>
                                             </div>
                                         </div>
@@ -444,9 +540,34 @@ export default function AccountsIndex({
                                         </p>
                                     </div>
 
-                                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                        <span>{account.member}</span>
-                                        <span>
+                                    <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <div className="flex -space-x-1.5">
+                                                {account.owners
+                                                    .slice(0, 3)
+                                                    .map((owner) => (
+                                                        <span
+                                                            key={owner.id}
+                                                            title={`${owner.name} · ${owner.role}`}
+                                                            className="flex size-6 items-center justify-center rounded-full border-2 border-card bg-muted text-[10px] font-semibold text-foreground"
+                                                        >
+                                                            {owner.initials}
+                                                        </span>
+                                                    ))}
+                                            </div>
+                                            <span
+                                                className="truncate"
+                                                title={account.owners
+                                                    .map(
+                                                        (owner) =>
+                                                            `${owner.name} (${owner.role})`,
+                                                    )
+                                                    .join(', ')}
+                                            >
+                                                {account.owners_label}
+                                            </span>
+                                        </div>
+                                        <span className="shrink-0">
                                             {account.transactions_count}{' '}
                                             transaction(s)
                                         </span>

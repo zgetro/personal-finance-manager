@@ -65,7 +65,7 @@ class InvestmentController extends Controller
                 'count' => $mapped->count(),
             ],
             'assetTypes' => AssetType::options(),
-            'accounts' => $this->visibleAccounts($request->user(), $household)->active()->orderBy('name')->get(['id', 'name', 'currency_code']),
+            'accounts' => $this->accountOptions($request->user(), $household, true),
             'members' => $this->memberOptions($request, $household),
             'currencies' => $exchange->availableCurrencies($household->currency_code),
             'baseCurrency' => $household->currency_code,

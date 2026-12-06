@@ -134,12 +134,13 @@ class FinanceReports
     public function accountSummaries(Household $household): Collection
     {
         return $household->accounts()
-            ->with('member')
+            ->with(['member', 'holders'])
             ->where('status', 'active')
             ->orderBy('name')
             ->get()
             ->map(function (Account $account) use ($household) {
                 $balance = $account->balanceMinor();
+                $owners = $account->holders->pluck('name')->values()->all();
 
                 return [
                     'id' => $account->id,
@@ -147,11 +148,14 @@ class FinanceReports
                     'type' => $account->type->value,
                     'institution' => $account->institution,
                     'currency_code' => $account->currency_code,
+                    'masked_number' => $account->masked_number,
+                    'last4' => $account->lastFourDigits(),
                     'balance_minor' => $balance,
                     'base_balance_minor' => $this->exchange->convert($balance, $account->currency_code, $household->currency_code) ?? $balance,
                     'exchange_rate' => $this->exchange->rate($account->currency_code, $household->currency_code) ?? 1.0,
                     'is_liability' => $account->isLiability(),
                     'member' => $account->member->name,
+                    'owners' => $owners === [] ? [$account->member->name] : $owners,
                 ];
             });
     }

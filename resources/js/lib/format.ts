@@ -53,6 +53,33 @@ export function titleCase(value: string): string {
         .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
+export function lastFourDigits(value?: string | null): string | null {
+    if (!value) {
+        return null;
+    }
+
+    const digits = value.replace(/\D/g, '');
+
+    return digits ? digits.slice(-4) : null;
+}
+
+type AccountLike = {
+    name: string;
+    institution?: string | null;
+    masked_number?: string | null;
+    last4?: string | null;
+};
+
+/**
+ * A compact, unambiguous account label for selects and lists. Joint accounts
+ * deliberately use the account's last four digits instead of holder names.
+ */
+export function accountLabel(account: AccountLike): string {
+    const last4 = account.last4 ?? lastFourDigits(account.masked_number);
+
+    return last4 ? `${account.name} · •••• ${last4}` : account.name;
+}
+
 export function today(): string {
     return new Date().toISOString().slice(0, 10);
 }

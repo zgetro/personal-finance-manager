@@ -14,7 +14,7 @@ import { StatusBadge } from '@/components/finance/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatMoney } from '@/lib/format';
+import { accountLabel, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { index as transactionsIndex } from '@/routes/transactions';
 
@@ -38,7 +38,12 @@ type Transaction = {
     suggested_category: string | null;
     suggestion_confidence: number | null;
     suggestion_source: string | null;
-    account: { id: number; name: string; currency_code: string };
+    account: {
+        id: number;
+        name: string;
+        last4: string | null;
+        currency_code: string;
+    };
     member: string;
     notes: string | null;
     reference: string | null;
@@ -116,8 +121,9 @@ export default function TransactionShow({
                                 />
                             </div>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {transaction.date} · {transaction.account.name}{' '}
-                                · {transaction.member} ·{' '}
+                                {transaction.date} ·{' '}
+                                {accountLabel(transaction.account)} ·{' '}
+                                {transaction.member} ·{' '}
                                 {transaction.type_label}
                             </p>
                         </div>

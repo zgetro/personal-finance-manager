@@ -24,6 +24,14 @@ import { cn } from '@/lib/utils';
 import { index } from '@/routes/accounts';
 import { index as transactionsIndex } from '@/routes/transactions';
 
+type AccountOwner = {
+    id: number;
+    name: string;
+    initials: string;
+    role: string;
+    is_primary: boolean;
+};
+
 type Account = {
     id: number;
     name: string;
@@ -32,12 +40,18 @@ type Account = {
     type_label: string;
     currency_code: string;
     masked_number: string | null;
+    last4: string | null;
     status: string;
     opening_balance_minor: number;
     opening_balance_date: string | null;
     balance_minor: number;
     is_liability: boolean;
     member: string;
+    member_id: number;
+    owners: AccountOwner[];
+    owners_label: string;
+    is_joint: boolean;
+    can_manage_owners: boolean;
     notes: string | null;
 };
 
@@ -63,12 +77,14 @@ type Props = {
     account: Account;
     transactions: Paginator;
     accountTypes: { value: string; label: string }[];
+    members: { value: number; label: string; role: string }[];
 };
 
 export default function AccountShow({
     account,
     transactions,
     accountTypes,
+    members,
 }: Props) {
     const [editOpen, setEditOpen] = useState(false);
     const form = useForm({
@@ -77,8 +93,31 @@ export default function AccountShow({
         type: account.type,
         currency_code: account.currency_code,
         masked_number: account.masked_number ?? '',
+        member_id: account.member_id.toString(),
+        holder_ids: account.owners
+            .filter((owner) => !owner.is_primary)
+            .map((owner) => owner.id.toString()),
         notes: account.notes ?? '',
     });
+
+    const toggleJointOwner = (memberId: number) => {
+        const value = memberId.toString();
+
+        form.setData(
+            'holder_ids',
+            form.data.holder_ids.includes(value)
+                ? form.data.holder_ids.filter((id) => id !== value)
+                : [...form.data.holder_ids, value],
+        );
+    };
+
+    const setPrimaryOwner = (memberId: string) => {
+        form.setData('member_id', memberId);
+        form.setData(
+            'holder_ids',
+            form.data.holder_ids.filter((id) => id !== memberId),
+        );
+    };
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
@@ -108,16 +147,24 @@ export default function AccountShow({
                                 <Badge variant="outline">
                                     {account.type_label}
                                 </Badge>
+                                {account.last4 && (
+                                    <Badge
+                                        variant="outline"
+                                        className="font-mono text-[10px] tracking-wide"
+                                    >
+                                        •••• {account.last4}
+                                    </Badge>
+                                )}
+                                {account.is_joint && (
+                                    <Badge variant="secondary">Joint</Badge>
+                                )}
                                 {account.status === 'archived' && (
                                     <Badge variant="secondary">Archived</Badge>
                                 )}
                             </div>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                {account.institution ?? 'Manual account'}
-                                {account.masked_number
-                                    ? ` · ${account.masked_number}`
-                                    : ''}{' '}
-                                · Owner: {account.member}
+                                {account.institution ?? 'Manual account'} ·
+                                Owners: {account.owners_label}
                             </p>
                         </div>
                     </div>
@@ -194,6 +241,113 @@ export default function AccountShow({
                                             </Select>
                                         </div>
                                     </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="edit-masked_number">
+                                            Account number (last 4 digits)
+                                        </Label>
+                                        <Input
+                                            id="edit-masked_number"
+                                            inputMode="numeric"
+                                            value={form.data.masked_number}
+                                            onChange={(event) =>
+                                                form.setData(
+                                                    'masked_number',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            placeholder="4821"
+                                        />
+                                        <InputError
+                                            message={form.errors.masked_number}
+                                        />
+                                    </div>
+
+                                    {account.can_manage_owners ? (
+                                        <>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="edit-member_id">
+                                                    Primary owner
+                                                </Label>
+                                                <Select
+                                                    id="edit-member_id"
+                                                    value={form.data.member_id}
+                                                    onChange={(event) =>
+                                                        setPrimaryOwner(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                >
+                                                    {members.map((member) => (
+                                                        <option
+                                                            key={member.value}
+                                                            value={member.value}
+                                                        >
+                                                            {member.label} ·{' '}
+                                                            {member.role}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                                <InputError
+                                                    message={
+                                                        form.errors.member_id
+                                                    }
+                                                />
+                                            </div>
+
+                                            {members.length > 1 && (
+                                                <div className="grid gap-2">
+                                                    <Label>
+                                                        Joint owners
+                                                    </Label>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {members
+                                                            .filter(
+                                                                (member) =>
+                                                                    member.value.toString() !==
+                                                                    form.data
+                                                                        .member_id,
+                                                            )
+                                                            .map((member) => {
+                                                                const selected =
+                                                                    form.data.holder_ids.includes(
+                                                                        member.value.toString(),
+                                                                    );
+
+                                                                return (
+                                                                    <button
+                                                                        key={
+                                                                            member.value
+                                                                        }
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            toggleJointOwner(
+                                                                                member.value,
+                                                                            )
+                                                                        }
+                                                                        className={cn(
+                                                                            'rounded-full border px-3 py-1 text-xs transition',
+                                                                            selected
+                                                                                ? 'border-primary bg-primary text-primary-foreground'
+                                                                                : 'bg-background hover:border-primary/40',
+                                                                        )}
+                                                                    >
+                                                                        {
+                                                                            member.label
+                                                                        }
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+                                            Only the primary owner can change
+                                            account access.
+                                        </p>
+                                    )}
+
                                     <div className="grid gap-2">
                                         <Label htmlFor="notes">Notes</Label>
                                         <Textarea
@@ -288,14 +442,42 @@ export default function AccountShow({
                                 <dd>{account.currency_code}</dd>
                             </div>
                             <div>
-                                <dt className="text-muted-foreground">Owner</dt>
-                                <dd>{account.member}</dd>
+                                <dt className="text-muted-foreground">
+                                    Owners
+                                </dt>
+                                <dd className="mt-1 space-y-1">
+                                    {account.owners.map((owner) => (
+                                        <span
+                                            key={owner.id}
+                                            className="flex items-center gap-2"
+                                        >
+                                            <span className="flex size-5 items-center justify-center rounded-full bg-muted text-[9px] font-semibold">
+                                                {owner.initials}
+                                            </span>
+                                            <span>{owner.name}</span>
+                                            <Badge
+                                                variant={
+                                                    owner.is_primary
+                                                        ? 'secondary'
+                                                        : 'outline'
+                                                }
+                                                className="text-[10px] capitalize"
+                                            >
+                                                {owner.role}
+                                            </Badge>
+                                        </span>
+                                    ))}
+                                </dd>
                             </div>
                             <div>
                                 <dt className="text-muted-foreground">
-                                    Reference
+                                    Account number
                                 </dt>
-                                <dd>{account.masked_number ?? '—'}</dd>
+                                <dd className="font-mono">
+                                    {account.last4
+                                        ? `•••• ${account.last4}`
+                                        : '—'}
+                                </dd>
                             </div>
                             <div>
                                 <dt className="text-muted-foreground">

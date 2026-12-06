@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { accountLabel } from '@/lib/format';
 import { index, show, store } from '@/routes/imports';
 
 type BatchRow = {
@@ -26,7 +27,13 @@ type BatchRow = {
 
 type Props = {
     batches: BatchRow[];
-    accounts: { id: number; name: string; currency_code: string }[];
+    accounts: {
+        id: number;
+        name: string;
+        currency_code: string;
+        institution: string | null;
+        last4: string | null;
+    }[];
 };
 
 export default function ImportsIndex({ batches, accounts }: Props) {
@@ -92,7 +99,7 @@ export default function ImportsIndex({ batches, accounts }: Props) {
                                             key={account.id}
                                             value={account.id}
                                         >
-                                            {account.name} ·{' '}
+                                            {accountLabel(account)} ·{' '}
                                             {account.currency_code}
                                         </option>
                                     ))}

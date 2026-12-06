@@ -18,11 +18,12 @@ class AccountController extends Controller
     {
         $household = $this->household($request);
         $accounts = $this->visibleAccounts($request->user(), $household)
-            ->with('member')
+            ->with(['member', 'holders'])
             ->orderBy('name')
             ->get()
             ->map(function (Account $account) use ($household, $exchange) {
                 $balance = $account->balanceMinor();
+                $owners = $this->accountOwners($account);
 
                 return [
                     'id' => $account->id,
@@ -32,12 +33,16 @@ class AccountController extends Controller
                     'type_label' => $account->type->label(),
                     'currency_code' => $account->currency_code,
                     'masked_number' => $account->masked_number,
+                    'last4' => $account->lastFourDigits(),
                     'status' => $account->status,
                     'balance_minor' => $balance,
                     'base_balance_minor' => $exchange->convert($balance, $account->currency_code, $household->currency_code) ?? $balance,
                     'exchange_rate' => $exchange->rate($account->currency_code, $household->currency_code) ?? 1.0,
                     'is_liability' => $account->isLiability(),
                     'member' => $account->member->name,
+                    'owners' => $owners,
+                    'owners_label' => $this->ownersLabel($owners),
+                    'is_joint' => count($owners) > 1,
                     'transactions_count' => $account->transactions()->count(),
                 ];
             });
@@ -69,13 +74,18 @@ class AccountController extends Controller
             'opening_balance' => ['nullable', 'numeric'],
             'opening_balance_date' => ['nullable', 'date'],
             'member_id' => ['nullable', 'integer', Rule::exists('household_members', 'user_id')->where('household_id', $household->id)],
+            'holder_ids' => ['nullable', 'array'],
+            'holder_ids.*' => ['integer', Rule::exists('household_members', 'user_id')->where('household_id', $household->id)],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $memberId = $validated['member_id'] ?? $request->user()->id;
+        $memberId = (int) ($validated['member_id'] ?? $request->user()->id);
+        $holderIds = $validated['holder_ids'] ?? [];
 
         if (! $membership->can_view_all_finances) {
             abort_unless($memberId === $request->user()->id, 403);
+
+            $holderIds = [$request->user()->id];
         }
 
         $account = Account::create([
@@ -92,10 +102,14 @@ class AccountController extends Controller
             'notes' => $validated['notes'] ?? null,
         ]);
 
+        $this->syncAccountHolders($account, $memberId, $holderIds);
+
         $this->audit($request, 'account.created', $account, [], [
             'name' => $account->name,
             'type' => $account->type->value,
             'currency_code' => $account->currency_code,
+            'member_id' => $memberId,
+            'holder_ids' => $holderIds,
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Account created.']);
@@ -126,6 +140,8 @@ class AccountController extends Controller
                 'status_label' => $transaction->status->label(),
             ]);
 
+        $owners = $this->accountOwners($account);
+
         return Inertia::render('accounts/show', [
             'account' => [
                 'id' => $account->id,
@@ -135,16 +151,23 @@ class AccountController extends Controller
                 'type_label' => $account->type->label(),
                 'currency_code' => $account->currency_code,
                 'masked_number' => $account->masked_number,
+                'last4' => $account->lastFourDigits(),
                 'status' => $account->status,
                 'opening_balance_minor' => $account->opening_balance_minor,
                 'opening_balance_date' => $account->opening_balance_date?->format('d M Y'),
                 'balance_minor' => $account->balanceMinor(),
                 'is_liability' => $account->isLiability(),
                 'member' => $account->member->name,
+                'member_id' => $account->member_id,
+                'owners' => $owners,
+                'owners_label' => $this->ownersLabel($owners),
+                'is_joint' => count($owners) > 1,
+                'can_manage_owners' => $this->canManageAccountAccess($request->user(), $household, $account),
                 'notes' => $account->notes,
             ],
             'transactions' => $transactions,
             'accountTypes' => AccountType::options(),
+            'members' => $this->memberOptions($request, $household),
         ]);
     }
 
@@ -159,12 +182,21 @@ class AccountController extends Controller
             'type' => ['required', Rule::enum(AccountType::class)],
             'currency_code' => ['required', 'string', 'size:3', Rule::in($exchange->availableCurrencies($household->currency_code))],
             'masked_number' => ['nullable', 'string', 'max:40'],
+            'member_id' => ['nullable', 'integer', Rule::exists('household_members', 'user_id')->where('household_id', $household->id)],
+            'holder_ids' => ['nullable', 'array'],
+            'holder_ids.*' => ['integer', Rule::exists('household_members', 'user_id')->where('household_id', $household->id)],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $old = $account->only(['name', 'institution', 'type', 'notes']);
+        $canManageOwners = $this->canManageAccountAccess($request->user(), $household, $account);
+        $primaryId = $canManageOwners
+            ? (int) ($validated['member_id'] ?? $account->member_id)
+            : $account->member_id;
+
+        $old = $account->only(['name', 'institution', 'type', 'notes', 'member_id']);
 
         $account->update([
+            'member_id' => $primaryId,
             'name' => $validated['name'],
             'institution' => $validated['institution'] ?? null,
             'type' => $validated['type'],
@@ -173,7 +205,17 @@ class AccountController extends Controller
             'notes' => $validated['notes'] ?? null,
         ]);
 
-        $this->audit($request, 'account.updated', $account, $old, $account->only(['name', 'institution', 'type', 'notes']));
+        if ($canManageOwners) {
+            $holderIds = $validated['holder_ids'] ?? [];
+
+            if ($primaryId !== $old['member_id']) {
+                $holderIds[] = $old['member_id'];
+            }
+
+            $this->syncAccountHolders($account, $primaryId, $holderIds);
+        }
+
+        $this->audit($request, 'account.updated', $account, $old, $account->only(['name', 'institution', 'type', 'notes', 'member_id']));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Account updated.']);
 

@@ -45,7 +45,7 @@ class ApiController extends Controller
         $household = $this->household($request);
 
         $accounts = $this->visibleAccounts($request->user(), $household)
-            ->with('member')
+            ->with(['member', 'holders'])
             ->get()
             ->map(fn (Account $account) => [
                 'id' => $account->id,
@@ -53,10 +53,13 @@ class ApiController extends Controller
                 'institution' => $account->institution,
                 'type' => $account->type->value,
                 'currency_code' => $account->currency_code,
+                'masked_number' => $account->masked_number,
+                'last4' => $account->lastFourDigits(),
                 'balance_minor' => $account->balanceMinor(),
                 'balance_formatted' => Money::format($account->balanceMinor(), $account->currency_code),
                 'is_liability' => $account->isLiability(),
                 'member' => $account->member->name,
+                'owners' => $this->accountOwners($account),
             ]);
 
         return response()->json(['data' => $accounts]);

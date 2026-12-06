@@ -26,7 +26,12 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatMoney, monthStart, today } from '@/lib/format';
+import {
+    accountLabel,
+    formatMoney,
+    monthStart,
+    today,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { index as importsIndex } from '@/routes/imports';
 import {
@@ -41,6 +46,7 @@ type TransactionRow = {
     description: string;
     merchant: string | null;
     account: string;
+    account_last4: string | null;
     account_id: number;
     member: string;
     category: string;
@@ -71,6 +77,9 @@ type Option = {
     name: string;
     color?: string;
     currency_code?: string;
+    institution?: string | null;
+    masked_number?: string | null;
+    last4?: string | null;
 };
 
 type Props = {
@@ -283,7 +292,7 @@ export default function TransactionsIndex({
                                                         key={account.id}
                                                         value={account.id}
                                                     >
-                                                        {account.name}
+                                                        {accountLabel(account)}
                                                     </option>
                                                 ))}
                                             </Select>
@@ -325,7 +334,9 @@ export default function TransactionsIndex({
                                                             key={account.id}
                                                             value={account.id}
                                                         >
-                                                            {account.name}
+                                                            {accountLabel(
+                                                                account,
+                                                            )}
                                                         </option>
                                                     ))}
                                             </Select>
@@ -604,7 +615,7 @@ export default function TransactionsIndex({
                                 <option value="">All accounts</option>
                                 {accounts.map((account) => (
                                     <option key={account.id} value={account.id}>
-                                        {account.name}
+                                        {accountLabel(account)}
                                     </option>
                                 ))}
                             </Select>
@@ -812,6 +823,9 @@ export default function TransactionsIndex({
                                             </td>
                                             <td className="px-4 py-3 text-muted-foreground">
                                                 {transaction.account}
+                                                {transaction.account_last4
+                                                    ? ` · •••• ${transaction.account_last4}`
+                                                    : ''}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <span className="flex items-center gap-2">

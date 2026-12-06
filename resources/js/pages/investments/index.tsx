@@ -29,7 +29,12 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatMoney, formatNumber, today } from '@/lib/format';
+import {
+    accountLabel,
+    formatMoney,
+    formatNumber,
+    today,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { destroy, index, store } from '@/routes/investments';
 import { store as storeValuation } from '@/routes/investments/valuations';
@@ -53,7 +58,13 @@ type Asset = {
 };
 
 type Option = { value: string; label: string };
-type Account = { id: number; name: string; currency_code: string };
+type Account = {
+    id: number;
+    name: string;
+    currency_code: string;
+    institution: string | null;
+    last4: string | null;
+};
 type Member = { value: number; label: string; role: string; currency_code: string };
 
 type Props = {
@@ -362,7 +373,7 @@ export default function InvestmentsIndex({
                                                     key={account.id}
                                                     value={account.id}
                                                 >
-                                                    {account.name}
+                                                    {accountLabel(account)}
                                                 </option>
                                             ))}
                                         </Select>

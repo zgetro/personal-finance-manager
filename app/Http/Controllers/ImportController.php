@@ -43,10 +43,7 @@ class ImportController extends Controller
 
         return Inertia::render('imports/index', [
             'batches' => $batches,
-            'accounts' => $this->visibleAccounts($request->user(), $household)
-                ->where('status', 'active')
-                ->orderBy('name')
-                ->get(['id', 'name', 'currency_code']),
+            'accounts' => $this->accountOptions($request->user(), $household, true),
         ]);
     }
 
