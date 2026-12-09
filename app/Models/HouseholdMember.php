@@ -50,6 +50,21 @@ class HouseholdMember extends Model
         return $this->role->canManageHousehold();
     }
 
+    public function canManageAiIntegrations(): bool
+    {
+        return $this->isAdmin();
+    }
+
+    public function canViewAiUsage(): bool
+    {
+        return $this->isAdmin() || (bool) ($this->permissions['ai_view_usage'] ?? false);
+    }
+
+    public function canReviewAiRules(): bool
+    {
+        return $this->isAdmin() || (bool) ($this->permissions['ai_review_rules'] ?? false);
+    }
+
     public function resolvedCurrency(): string
     {
         return $this->currency_code ?? $this->household->currency_code;

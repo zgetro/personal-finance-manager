@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowDownRight,
     ArrowUpRight,
@@ -12,6 +12,7 @@ import {
     Wallet,
 } from 'lucide-react';
 import { EmptyState } from '@/components/finance/empty-state';
+import { AiSetupWarning } from '@/components/ai/ai-setup-warning';
 import { ProgressBar } from '@/components/finance/progress-bar';
 import { StatCard } from '@/components/finance/stat-card';
 import { StatusBadge } from '@/components/finance/status-badge';
@@ -144,6 +145,9 @@ export default function Dashboard({
     investmentSummary,
 }: Props) {
     const currency = household.currency_code;
+    const { ai } = usePage<{
+        ai: { configured: boolean; can_manage: boolean };
+    }>().props;
     const incomeChange = percentChange(
         summary.income_minor,
         summary.previous.income_minor,
@@ -158,6 +162,12 @@ export default function Dashboard({
             <Head title="Dashboard" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+                {!ai.configured && (
+                    <AiSetupWarning
+                        configured={ai.configured}
+                        canManage={ai.can_manage}
+                    />
+                )}
                 <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
                     <div>
                         <p className="text-sm text-muted-foreground">

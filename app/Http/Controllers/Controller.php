@@ -68,6 +68,33 @@ abstract class Controller
         );
     }
 
+    protected function authorizeAiAdmin(Request $request): HouseholdMember
+    {
+        $membership = $this->membership($request);
+
+        abort_unless($membership->canManageAiIntegrations(), 403, 'Only household administrators can manage AI integrations.');
+
+        return $membership;
+    }
+
+    protected function authorizeAiUsage(Request $request): HouseholdMember
+    {
+        $membership = $this->membership($request);
+
+        abort_unless($membership->canViewAiUsage(), 403, 'You do not have permission to view AI usage.');
+
+        return $membership;
+    }
+
+    protected function authorizeAiReview(Request $request): HouseholdMember
+    {
+        $membership = $this->membership($request);
+
+        abort_unless($membership->canReviewAiRules(), 403, 'You do not have permission to review AI rules.');
+
+        return $membership;
+    }
+
     protected function canManageAccountAccess(User $user, Household $household, Account $account): bool
     {
         return $account->member_id === $user->id
