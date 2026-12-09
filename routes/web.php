@@ -74,6 +74,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('budgets', [BudgetController::class, 'store'])->name('budgets.store');
         Route::patch('budgets/{budget}', [BudgetController::class, 'update'])->name('budgets.update');
         Route::delete('budgets/{budget}', [BudgetController::class, 'destroy'])->name('budgets.destroy');
+        Route::get('budgets/{budget}/transactions', [BudgetController::class, 'transactions'])->name('budgets.transactions');
+        Route::post('budgets/chat', [BudgetController::class, 'chat'])->name('budgets.chat');
 
         Route::get('goals', [GoalController::class, 'index'])->name('goals.index');
         Route::post('goals', [GoalController::class, 'store'])->name('goals.store');

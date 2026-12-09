@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\BudgetPeriod;
 use App\Models\Budget;
+use App\Models\Transaction;
 use App\Services\CurrencyExchange;
 use App\Support\Money;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -146,5 +148,97 @@ class BudgetController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Budget deleted.']);
 
         return back();
+    }
+
+    public function transactions(Request $request, Budget $budget): JsonResponse
+    {
+        $household = $this->household($request);
+        abort_unless($budget->household_id === $household->id, 404);
+
+        [$start, $end] = $budget->currentPeriod();
+        $filterMemberId = $request->integer('member_id');
+
+        $query = Transaction::query()
+            ->where('household_id', $household->id)
+            ->when($budget->member_id, fn ($q) => $q->where('member_id', $budget->member_id))
+            ->when($budget->category_id, fn ($q) => $q->where('category_id', $budget->category_id))
+            ->when($filterMemberId > 0, fn ($q) => $q->where('member_id', $filterMemberId))
+            ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->where('type', 'expense')
+            ->whereIn('status', ['verified', 'reconciled'])
+            ->with(['member', 'category'])
+            ->orderByDesc('transaction_date');
+
+        $transactions = $query->get()->map(fn (Transaction $tx) => [
+            'id' => $tx->id,
+            'transaction_date' => $tx->transaction_date->format('d M Y'),
+            'description' => $tx->description,
+            'merchant' => $tx->merchant,
+            'amount_minor' => $tx->amount_minor,
+            'currency_code' => $tx->currency_code,
+            'formatted_amount' => Money::format($tx->amount_minor, $tx->currency_code),
+            'category' => $tx->category?->name ?? 'Uncategorized',
+            'member_id' => $tx->member_id,
+            'member_name' => $tx->member?->name ?? 'Unknown',
+        ]);
+
+        return response()->json([
+            'transactions' => $transactions,
+            'period_start' => $start->format('d M Y'),
+            'period_end' => $end->format('d M Y'),
+        ]);
+    }
+
+    public function chat(Request $request): JsonResponse
+    {
+        $household = $this->household($request);
+        $message = trim((string) $request->input('message', ''));
+
+        $prevStart = now()->subMonth()->startOfMonth();
+        $prevEnd = now()->subMonth()->endOfMonth();
+
+        $prevExpenses = Transaction::query()
+            ->where('household_id', $household->id)
+            ->whereBetween('transaction_date', [$prevStart->toDateString(), $prevEnd->toDateString()])
+            ->where('type', 'expense')
+            ->whereIn('status', ['verified', 'reconciled'])
+            ->with(['category', 'member'])
+            ->get();
+
+        $prevTotal = $prevExpenses->sum('base_amount_minor');
+        $byCategory = $prevExpenses->groupBy(fn ($tx) => $tx->category?->name ?? 'Uncategorized')
+            ->map(fn ($group) => $group->sum('base_amount_minor'));
+
+        $budgets = $household->budgets()->with('category')->get();
+
+        $recommendations = [];
+        $recommendations[] = "Based on last month's spending (".Money::format($prevTotal, $household->currency_code).'), here is your planning guide for multiple budgets and existing cards:';
+
+        foreach ($byCategory as $cat => $total) {
+            $matchingBudget = $budgets->first(fn ($b) => ($b->category?->name ?? '') === cat);
+            $formattedTotal = Money::format($total, $household->currency_code);
+            if ($matchingBudget) {
+                $budgetAmount = Money::format($matchingBudget->amount_minor, $matchingBudget->resolvedCurrency());
+                if ($total > $matchingBudget->amount_minor) {
+                    $recommendations[] = "⚠️ **Avoid overspending in {$cat}**: Last month you spent {$formattedTotal}, exceeding your budget of {$budgetAmount}.";
+                } else {
+                    $recommendations[] = "✅ **Keep {$cat}**: Last month you spent {$formattedTotal}, within your budget of {$budgetAmount}.";
+                }
+            } else {
+                $recommendations[] = "💡 **Add Budget for {$cat}**: You spent {$formattedTotal} last month without a budget card. Consider adding one.";
+            }
+        }
+
+        if ($message !== '') {
+            $reply = "Regarding \"{$message}\": Reviewing your current budgets and past month spending, focus on controlling top categories and adding dedicated budget cards for recurring unbudgeted expenses.";
+        } else {
+            $reply = implode("\n\n", $recommendations);
+        }
+
+        return response()->json([
+            'reply' => $reply,
+            'previous_total' => $prevTotal,
+            'recommendations' => $recommendations,
+        ]);
     }
 }
