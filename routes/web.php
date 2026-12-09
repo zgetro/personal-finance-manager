@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Ai\AiAssistantController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
@@ -9,6 +10,10 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\InvestmentController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\Settings\AiIntegrationController;
+use App\Http\Controllers\Settings\AiRoutingController;
+use App\Http\Controllers\Settings\AiRuleController;
+use App\Http\Controllers\Settings\AiUsageController;
 use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\HouseholdController;
 use App\Http\Controllers\Settings\PluginController;
@@ -32,6 +37,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('household')->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        Route::get('ai', [AiAssistantController::class, 'index'])->name('ai.index');
+        Route::post('ai/generate', [AiAssistantController::class, 'generate'])->name('ai.generate');
+        Route::post('ai/accept', [AiAssistantController::class, 'accept'])->name('ai.accept');
 
         Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
         Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
@@ -99,6 +108,31 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
             Route::post('api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
             Route::delete('api-tokens/{token}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
+
+            Route::prefix('ai')->name('ai.')->group(function () {
+                Route::get('/', [AiIntegrationController::class, 'index'])->name('index');
+                Route::post('providers', [AiIntegrationController::class, 'store'])->name('providers.store');
+                Route::patch('providers/{connection}', [AiIntegrationController::class, 'update'])->name('providers.update');
+                Route::post('providers/{connection}/test', [AiIntegrationController::class, 'test'])->name('providers.test');
+                Route::post('providers/{connection}/models', [AiIntegrationController::class, 'refreshModels'])->name('providers.models');
+                Route::post('providers/{connection}/enable', [AiIntegrationController::class, 'enable'])->name('providers.enable');
+                Route::post('providers/{connection}/disable', [AiIntegrationController::class, 'disable'])->name('providers.disable');
+                Route::delete('providers/{connection}', [AiIntegrationController::class, 'destroy'])->name('providers.destroy');
+
+                Route::get('routing', [AiRoutingController::class, 'index'])->name('routing.index');
+                Route::patch('routing', [AiRoutingController::class, 'update'])->name('routing.update');
+
+                Route::get('usage', [AiUsageController::class, 'index'])->name('usage.index');
+                Route::get('usage/{aiRequest}', [AiUsageController::class, 'show'])->name('usage.show');
+
+                Route::get('rules', [AiRuleController::class, 'index'])->name('rules.index');
+                Route::post('rules/generate', [AiRuleController::class, 'generate'])->name('rules.generate');
+                Route::post('rules/{candidate}/review', [AiRuleController::class, 'review'])->name('rules.review');
+                Route::post('rules/{candidate}/dry-run', [AiRuleController::class, 'dryRun'])->name('rules.dry-run');
+                Route::post('rules/{candidate}/publish', [AiRuleController::class, 'publish'])->name('rules.publish');
+                Route::post('rules/{rule}/disable', [AiRuleController::class, 'disable'])->name('rules.disable');
+                Route::post('rules/{rule}/rollback', [AiRuleController::class, 'rollback'])->name('rules.rollback');
+            });
         });
     });
 });

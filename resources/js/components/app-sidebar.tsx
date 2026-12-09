@@ -7,6 +7,7 @@ import {
     PiggyBank,
     Puzzle,
     Settings,
+    Sparkles,
     Tags,
     Target,
     UploadCloud,
@@ -25,6 +26,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { index as accountsIndex } from '@/routes/accounts';
+import { index as aiIndex } from '@/routes/ai';
 import { index as budgetsIndex } from '@/routes/budgets';
 import { index as categoriesIndex } from '@/routes/categories';
 import { dashboard } from '@/routes';
@@ -82,6 +84,11 @@ const mainNavItems: NavItem[] = [
         title: 'Reports',
         href: reportsIndex(),
         icon: BarChart3,
+    },
+    {
+        title: 'AI Assistant',
+        href: aiIndex(),
+        icon: Sparkles,
     },
     {
         title: 'Plugins',

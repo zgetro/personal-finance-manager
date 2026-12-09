@@ -36,12 +36,21 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $household = $request->user()?->household();
+        $membership = $household && $request->user()
+            ? $household->memberFor($request->user())
+            : null;
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+            ],
+            'ai' => [
+                'configured' => $household?->hasAiProviderConfigured() ?? false,
+                'can_manage' => (bool) $membership?->canManageAiIntegrations(),
+                'can_review' => (bool) $membership?->canReviewAiRules(),
+                'can_view_usage' => (bool) $membership?->canViewAiUsage(),
             ],
             'household' => $household ? [
                 'id' => $household->id,

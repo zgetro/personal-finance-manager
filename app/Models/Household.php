@@ -119,6 +119,71 @@ class Household extends Model
         return $this->hasMany(AuditLog::class);
     }
 
+    /**
+     * @return HasMany<AiConnection, $this>
+     */
+    public function aiConnections(): HasMany
+    {
+        return $this->hasMany(AiConnection::class);
+    }
+
+    /**
+     * @return HasMany<AiTaskRoute, $this>
+     */
+    public function aiTaskRoutes(): HasMany
+    {
+        return $this->hasMany(AiTaskRoute::class);
+    }
+
+    /**
+     * @return HasMany<AiTaskPolicy, $this>
+     */
+    public function aiTaskPolicies(): HasMany
+    {
+        return $this->hasMany(AiTaskPolicy::class);
+    }
+
+    /**
+     * @return HasMany<AiRequest, $this>
+     */
+    public function aiRequests(): HasMany
+    {
+        return $this->hasMany(AiRequest::class);
+    }
+
+    /**
+     * @return HasMany<AiRuleCandidate, $this>
+     */
+    public function aiRuleCandidates(): HasMany
+    {
+        return $this->hasMany(AiRuleCandidate::class);
+    }
+
+    /**
+     * @return HasMany<AiRule, $this>
+     */
+    public function aiRules(): HasMany
+    {
+        return $this->hasMany(AiRule::class);
+    }
+
+    /**
+     * @return HasMany<AiAuditLog, $this>
+     */
+    public function aiAuditLogs(): HasMany
+    {
+        return $this->hasMany(AiAuditLog::class);
+    }
+
+    public function hasAiProviderConfigured(): bool
+    {
+        return $this->aiConnections()
+            ->where('is_enabled', true)
+            ->whereNull('unlinked_at')
+            ->whereIn('status', ['connected', 'not_tested'])
+            ->exists();
+    }
+
     public function memberFor(User $user): ?HouseholdMember
     {
         return $this->members()->where('user_id', $user->id)->first();
