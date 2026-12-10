@@ -2,18 +2,29 @@ import { Head, router } from '@inertiajs/react';
 import {
     ArrowDownRight,
     ArrowUpRight,
+    ChevronDown,
     Download,
     Landmark,
     PieChart,
     Receipt,
     TrendingUp,
+    Users,
     Wallet,
 } from 'lucide-react';
+import { MemberCashFlowChart } from '@/components/finance/member-cash-flow-chart';
 import { ProgressBar } from '@/components/finance/progress-bar';
 import { StatCard } from '@/components/finance/stat-card';
 import { Select } from '@/components/finance/form-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { formatCompactMoney, formatMoney, percentChange } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { exportMethod, index } from '@/routes/reports';
@@ -37,6 +48,13 @@ type CategoryRow = {
     color: string;
     amount_minor: number;
     share: number;
+};
+
+type MemberRow = {
+    value: number;
+    label: string;
+    role: string;
+    currency_code: string;
 };
 
 type AccountRow = {
@@ -81,12 +99,26 @@ type CurrencyHoldingRow = {
     exchange_rate: number;
 };
 
+type SeriesMember = {
+    id: number;
+    name: string;
+    income_minor: number;
+    expenses_minor: number;
+};
+
 type Props = {
     period: { from: string; to: string; label: string };
+    members: MemberRow[];
+    selectedMembers: number[];
     summary: Summary;
     expensesByCategory: CategoryRow[];
     incomeByCategory: CategoryRow[];
-    series: { label: string; income_minor: number; expenses_minor: number }[];
+    series: {
+        label: string;
+        income_minor: number;
+        expenses_minor: number;
+        members: SeriesMember[];
+    }[];
     netWorth: {
         assets_minor: number;
         liabilities_minor: number;
@@ -118,6 +150,89 @@ const presets = [
     { value: 'financial_year', label: 'Financial year' },
 ];
 
+function MemberFilter({
+    members,
+    selected,
+    preset,
+}: {
+    members: MemberRow[];
+    selected: number[];
+    preset: string;
+}) {
+    const selectedSet = new Set(selected);
+    const allSelected =
+        selected.length === 0 || members.every((m) => selectedSet.has(m.value));
+    const label = allSelected
+        ? 'All members'
+        : selected.length === 1
+          ? (members.find((m) => selectedSet.has(m.value))?.label ?? '1 member')
+          : `${selected.length} members`;
+
+    const apply = (next: number[]) => {
+        const complete = members.every((m) => next.includes(m.value));
+
+        router.get(
+            index().url,
+            {
+                preset,
+                ...(complete || next.length === 0 ? {} : { members: next }),
+            },
+            { preserveState: true, preserveScroll: true },
+        );
+    };
+
+    const toggle = (member: MemberRow) => {
+        const current = allSelected
+            ? members.map((m) => m.value)
+            : selected.filter((id) => selectedSet.has(id));
+
+        apply(
+            current.includes(member.value)
+                ? current.filter((id) => id !== member.value)
+                : [...current, member.value],
+        );
+    };
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline" type="button">
+                    <Users className="size-4" />
+                    {label}
+                    <ChevronDown className="size-4 opacity-60" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>Filter by member</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem
+                    checked={allSelected}
+                    onSelect={(event) => event.preventDefault()}
+                    onCheckedChange={() => apply([])}
+                >
+                    All members
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuSeparator />
+                {members.map((member) => (
+                    <DropdownMenuCheckboxItem
+                        key={member.value}
+                        checked={allSelected || selectedSet.has(member.value)}
+                        onSelect={(event) => event.preventDefault()}
+                        onCheckedChange={() => toggle(member)}
+                    >
+                        <span className="flex min-w-0 flex-col">
+                            <span className="truncate">{member.label}</span>
+                            <span className="text-xs text-muted-foreground">
+                                {member.role}
+                            </span>
+                        </span>
+                    </DropdownMenuCheckboxItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 function Trend({ current, previous }: { current: number; previous: number }) {
     const change = percentChange(current, previous);
 
@@ -146,6 +261,8 @@ function Trend({ current, previous }: { current: number; previous: number }) {
 
 export default function ReportsIndex({
     period,
+    members,
+    selectedMembers,
     summary,
     expensesByCategory,
     incomeByCategory,
@@ -159,17 +276,32 @@ export default function ReportsIndex({
     conversionMeta,
     conversionNote,
 }: Props) {
-    const maxSeries = Math.max(
-        1,
-        ...series.map((point) =>
-            Math.max(point.income_minor, point.expenses_minor),
-        ),
-    );
-
     const totalExpenses = expensesByCategory.reduce(
         (total, row) => total + row.amount_minor,
         0,
     );
+
+    const activePreset =
+        presets.find((preset) => preset.label === period.label)?.value ??
+        'this_month';
+
+    const selectedSet = new Set(selectedMembers);
+    const allSelected =
+        selectedMembers.length === 0 ||
+        members.every((member) => selectedSet.has(member.value));
+    const scopeLabel = allSelected
+        ? 'all household members'
+        : members
+              .filter((member) => selectedSet.has(member.value))
+              .map((member) => member.label)
+              .join(', ');
+
+    const exportParams = new URLSearchParams({ preset: activePreset });
+    if (!allSelected) {
+        selectedMembers.forEach((id) =>
+            exportParams.append('members[]', `${id}`),
+        );
+    }
 
     return (
         <>
@@ -182,22 +314,24 @@ export default function ReportsIndex({
                             Reports
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {period.label} · {period.from} to {period.to}
+                            {period.label} · {period.from} to {period.to} ·{' '}
+                            {allSelected ? 'All members' : scopeLabel}
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                         <Select
                             className="w-auto"
-                            value={
-                                presets.find(
-                                    (preset) => preset.label === period.label,
-                                )?.value ?? 'this_month'
-                            }
+                            value={activePreset}
                             onChange={(event) =>
                                 router.get(
                                     index().url,
-                                    { preset: event.target.value },
+                                    {
+                                        preset: event.target.value,
+                                        ...(allSelected
+                                            ? {}
+                                            : { members: selectedMembers }),
+                                    },
                                     {
                                         preserveState: true,
                                         preserveScroll: true,
@@ -211,14 +345,14 @@ export default function ReportsIndex({
                                 </option>
                             ))}
                         </Select>
+                        <MemberFilter
+                            members={members}
+                            selected={selectedMembers}
+                            preset={activePreset}
+                        />
                         <Button asChild variant="outline">
                             <a
-                                href={`${exportMethod().url}?preset=${
-                                    presets.find(
-                                        (preset) =>
-                                            preset.label === period.label,
-                                    )?.value ?? 'this_month'
-                                }`}
+                                href={`${exportMethod().url}?${exportParams.toString()}`}
                             >
                                 <Download className="size-4" />
                                 Export CSV
@@ -275,65 +409,15 @@ export default function ReportsIndex({
                             Monthly cash flow
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            Verified income and expenses, last 6 months.
-                            Transfers and investments excluded.
+                            Verified income and expenses for {scopeLabel}, last
+                            6 months. Transfers and investments excluded.
                         </p>
 
-                        <div className="mt-6 flex items-end justify-between gap-3">
-                            {series.map((point) => (
-                                <div
-                                    key={point.label}
-                                    className="flex flex-1 flex-col items-center gap-2"
-                                >
-                                    <div className="flex h-40 w-full items-end justify-center gap-1">
-                                        <div
-                                            className="w-1/3 rounded-t bg-emerald-500/80"
-                                            style={{
-                                                height: `${Math.max(
-                                                    2,
-                                                    (point.income_minor /
-                                                        maxSeries) *
-                                                        100,
-                                                )}%`,
-                                            }}
-                                            title={`Income ${formatMoney(
-                                                point.income_minor,
-                                                currency,
-                                            )}`}
-                                        />
-                                        <div
-                                            className="w-1/3 rounded-t bg-rose-500/80"
-                                            style={{
-                                                height: `${Math.max(
-                                                    2,
-                                                    (point.expenses_minor /
-                                                        maxSeries) *
-                                                        100,
-                                                )}%`,
-                                            }}
-                                            title={`Expenses ${formatMoney(
-                                                point.expenses_minor,
-                                                currency,
-                                            )}`}
-                                        />
-                                    </div>
-                                    <span className="text-xs text-muted-foreground">
-                                        {point.label}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1.5">
-                                <span className="size-2.5 rounded-full bg-emerald-500" />
-                                Income
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <span className="size-2.5 rounded-full bg-rose-500" />
-                                Expenses
-                            </span>
-                        </div>
+                        <MemberCashFlowChart
+                            series={series}
+                            members={members}
+                            currency={currency}
+                        />
 
                         <p className="mt-4 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
                             {conversionNote}
@@ -345,6 +429,9 @@ export default function ReportsIndex({
                             <Landmark className="size-4" />
                             Net worth breakdown
                         </h2>
+                        <p className="text-sm text-muted-foreground">
+                            Accounts and investments held by {scopeLabel}.
+                        </p>
                         <dl className="mt-4 space-y-3 text-sm">
                             <div className="flex items-center justify-between">
                                 <dt className="text-muted-foreground">
@@ -485,7 +572,8 @@ export default function ReportsIndex({
                     <section className="rounded-xl border bg-card p-5 shadow-sm">
                         <h2 className="font-semibold">Income sources</h2>
                         <p className="text-sm text-muted-foreground">
-                            Verified income grouped by category.
+                            Verified income grouped by category for {scopeLabel}
+                            .
                         </p>
 
                         {incomeByCategory.length === 0 ? (
@@ -531,7 +619,8 @@ export default function ReportsIndex({
                     <section className="rounded-xl border bg-card p-5 shadow-sm">
                         <h2 className="font-semibold">Top merchants</h2>
                         <p className="text-sm text-muted-foreground">
-                            Where the money went this period.
+                            Where the money went this period, paid by{' '}
+                            {scopeLabel}.
                         </p>
 
                         {topMerchants.length === 0 ? (
@@ -566,7 +655,8 @@ export default function ReportsIndex({
                     <section className="rounded-xl border bg-card p-5 shadow-sm">
                         <h2 className="font-semibold">Budget health</h2>
                         <p className="text-sm text-muted-foreground">
-                            Active budgets across all periods.
+                            Active budgets across all periods, paid by{' '}
+                            {scopeLabel}.
                         </p>
 
                         {budgets.length === 0 ? (
@@ -688,8 +778,8 @@ export default function ReportsIndex({
                     <section className="rounded-xl border bg-card p-5 shadow-sm">
                         <h2 className="font-semibold">Holdings by currency</h2>
                         <p className="text-sm text-muted-foreground">
-                            Account balances and investments grouped by their
-                            native currency.
+                            Account balances and investments held by{' '}
+                            {scopeLabel}, grouped by their native currency.
                         </p>
 
                         {currencyBreakdown.holdings.length === 0 ? (

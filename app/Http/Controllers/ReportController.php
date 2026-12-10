@@ -19,12 +19,14 @@ class ReportController extends Controller
     {
         $household = $this->household($request);
         [$from, $to, $label] = $this->period($request);
+        $members = $this->reportMembers($request, $household);
+        $memberIds = $this->selectedMemberIds($request, $household);
 
-        $summary = $reports->summary($household, $from, $to);
+        $summary = $reports->summary($household, $from, $to, $memberIds);
         $days = max(1, $from->diffInDays($to) + 1);
-        $previous = $reports->summary($household, $from->copy()->subDays($days), $from->copy()->subDay());
+        $previous = $reports->summary($household, $from->copy()->subDays($days), $from->copy()->subDay(), $memberIds);
 
-        $topMerchants = $this->settledTransactions($household, $from, $to)
+        $topMerchants = $this->settledTransactions($household, $from, $to, $memberIds)
             ->whereNotNull('merchant')
             ->where('merchant', '!=', '')
             ->selectRaw('merchant, SUM(base_amount_minor) as total')
@@ -45,15 +47,17 @@ class ReportController extends Controller
                 'previous' => $previous,
                 'currency_code' => $household->currency_code,
             ],
-            'expensesByCategory' => $reports->byCategory($household, $from, $to, 'expense'),
-            'incomeByCategory' => $reports->byCategory($household, $from, $to, 'income'),
-            'series' => $reports->monthlySeries($household, 6),
-            'netWorth' => $reports->netWorth($household),
-            'accounts' => $reports->accountSummaries($household),
-            'budgets' => $reports->budgetProgress($household),
+            'members' => $members,
+            'selectedMembers' => $memberIds,
+            'expensesByCategory' => $reports->byCategory($household, $from, $to, 'expense', $memberIds),
+            'incomeByCategory' => $reports->byCategory($household, $from, $to, 'income', $memberIds),
+            'series' => $reports->monthlyMemberSeries($household, 6, $memberIds),
+            'netWorth' => $reports->netWorth($household, $memberIds),
+            'accounts' => $reports->accountSummaries($household, $memberIds),
+            'budgets' => $reports->budgetProgress($household, $memberIds),
             'topMerchants' => $topMerchants,
             'currency' => $household->currency_code,
-            'currencyBreakdown' => $reports->currencyBreakdown($household, $from, $to),
+            'currencyBreakdown' => $reports->currencyBreakdown($household, $from, $to, $memberIds),
             'conversionMeta' => $reports->conversionMeta($household),
             'conversionNote' => 'Report totals convert every amount into '.$household->currency_code
                 .' using the exchange rate stored with each transaction. Original amounts and currencies remain unchanged.',
@@ -64,8 +68,9 @@ class ReportController extends Controller
     {
         $household = $this->household($request);
         [$from, $to, $label] = $this->period($request);
+        $memberIds = $this->selectedMemberIds($request, $household);
 
-        $transactions = $this->settledTransactions($household, $from, $to)
+        $transactions = $this->settledTransactions($household, $from, $to, $memberIds)
             ->with(['account', 'category', 'member'])
             ->orderBy('transaction_date')
             ->get();
@@ -133,12 +138,61 @@ class ReportController extends Controller
         return [$start, $start->copy()->addYear()->subDay(), 'Financial year '.$start->year.'-'.($start->year + 1)];
     }
 
-    protected function settledTransactions(Household $household, CarbonImmutable $from, CarbonImmutable $to): Builder
+    /**
+     * @return array<int, array{value: int, label: string, role: string, currency_code: string}>
+     */
+    protected function reportMembers(Request $request, Household $household): array
+    {
+        $members = $this->memberOptions($request, $household);
+
+        if ($this->membership($request)->can_view_all_finances) {
+            return $members;
+        }
+
+        return array_values(array_filter(
+            $members,
+            fn (array $member) => $member['value'] === $request->user()->id,
+        ));
+    }
+
+    /**
+     * The members currently in scope for the report. An empty list means the
+     * whole household, which is the default "All members" view.
+     *
+     * @return array<int, int>
+     */
+    protected function selectedMemberIds(Request $request, Household $household): array
+    {
+        $householdMemberIds = $household->members()
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if (! $this->membership($request)->can_view_all_finances) {
+            return [$request->user()->id];
+        }
+
+        $selected = collect($request->input('members', []))
+            ->flatten()
+            ->map(fn ($id) => (int) $id)
+            ->intersect($householdMemberIds)
+            ->unique()
+            ->values()
+            ->all();
+
+        return count($selected) === count($householdMemberIds) ? [] : $selected;
+    }
+
+    /**
+     * @param  array<int, int>  $memberIds
+     */
+    protected function settledTransactions(Household $household, CarbonImmutable $from, CarbonImmutable $to, array $memberIds = []): Builder
     {
         return Transaction::query()
             ->where('household_id', $household->id)
             ->whereIn('status', ['verified', 'reconciled'])
             ->whereNotIn('type', ['transfer', 'investment'])
-            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
+            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
+            ->when($memberIds !== [], fn (Builder $query) => $query->whereIn('member_id', $memberIds));
     }
 }

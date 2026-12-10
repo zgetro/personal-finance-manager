@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Account;
 use App\Models\Budget;
 use App\Models\Household;
+use App\Models\HouseholdMember;
 use App\Models\InvestmentAsset;
 use App\Models\Transaction;
 use Carbon\CarbonImmutable;
@@ -16,11 +17,12 @@ class FinanceReports
     public function __construct(protected CurrencyExchange $exchange) {}
 
     /**
+     * @param  array<int, int>  $memberIds
      * @return array{income_minor: int, expenses_minor: int, net_minor: int, transaction_count: int}
      */
-    public function summary(Household $household, CarbonImmutable $start, CarbonImmutable $end): array
+    public function summary(Household $household, CarbonImmutable $start, CarbonImmutable $end, array $memberIds = []): array
     {
-        $rows = $this->settledTransactions($household)
+        $rows = $this->settledTransactions($household, $memberIds)
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
             ->selectRaw('type, SUM(base_amount_minor) as total')
             ->groupBy('type')
@@ -33,20 +35,21 @@ class FinanceReports
             'income_minor' => $income,
             'expenses_minor' => $expenses,
             'net_minor' => $income - $expenses,
-            'transaction_count' => $this->settledTransactions($household)
+            'transaction_count' => $this->settledTransactions($household, $memberIds)
                 ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
                 ->count(),
         ];
     }
 
     /**
+     * @param  array<int, int>  $memberIds
      * @return Collection<int, array{name: string, color: string, amount_minor: int, share: float}>
      */
-    public function byCategory(Household $household, CarbonImmutable $start, CarbonImmutable $end, string $direction = 'expense'): Collection
+    public function byCategory(Household $household, CarbonImmutable $start, CarbonImmutable $end, string $direction = 'expense', array $memberIds = []): Collection
     {
         $type = $direction === 'income' ? 'income' : 'expense';
 
-        $rows = $this->settledTransactions($household)
+        $rows = $this->settledTransactions($household, $memberIds)
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
             ->where('type', $type)
             ->selectRaw('category_id, SUM(base_amount_minor) as total')
@@ -71,16 +74,17 @@ class FinanceReports
     }
 
     /**
+     * @param  array<int, int>  $memberIds
      * @return array<int, array{label: string, income_minor: int, expenses_minor: int}>
      */
-    public function monthlySeries(Household $household, int $months = 6): array
+    public function monthlySeries(Household $household, int $months = 6, array $memberIds = []): array
     {
         $series = [];
 
         for ($i = $months - 1; $i >= 0; $i--) {
             $start = now()->copy()->startOfMonth()->subMonths($i);
             $end = $start->copy()->endOfMonth();
-            $summary = $this->summary($household, $start, $end);
+            $summary = $this->summary($household, $start, $end, $memberIds);
 
             $series[] = [
                 'label' => $start->format('M'),
@@ -93,14 +97,73 @@ class FinanceReports
     }
 
     /**
+     * Monthly totals with each member's contribution kept apart so the charts
+     * can stack them and name who earned or spent what.
+     *
+     * @param  array<int, int>  $memberIds
+     * @return array<int, array{label: string, income_minor: int, expenses_minor: int, members: array<int, array{id: int, name: string, income_minor: int, expenses_minor: int}>}>
+     */
+    public function monthlyMemberSeries(Household $household, int $months = 6, array $memberIds = []): array
+    {
+        $members = $household->members()
+            ->with('user')
+            ->when($memberIds !== [], fn (Builder $query) => $query->whereIn('user_id', $memberIds))
+            ->get()
+            ->map(fn (HouseholdMember $member) => [
+                'id' => $member->user_id,
+                'name' => $member->user->name,
+            ])
+            ->values();
+
+        $series = [];
+
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $start = now()->copy()->startOfMonth()->subMonths($i);
+            $end = $start->copy()->endOfMonth();
+
+            $rows = $this->settledTransactions($household, $memberIds)
+                ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+                ->selectRaw('member_id, type, SUM(base_amount_minor) as total')
+                ->groupBy('member_id', 'type')
+                ->get();
+
+            $breakdown = $members->map(function (array $member) use ($rows) {
+                $memberRows = $rows->where('member_id', $member['id']);
+
+                return [
+                    ...$member,
+                    'income_minor' => (int) $memberRows->where('type', 'income')->sum('total'),
+                    'expenses_minor' => (int) $memberRows->where('type', 'expense')->sum('total')
+                        + (int) $memberRows->where('type', 'fee')->sum('total'),
+                ];
+            })->values();
+
+            $series[] = [
+                'label' => $start->format('M'),
+                'income_minor' => (int) $breakdown->sum('income_minor'),
+                'expenses_minor' => (int) $breakdown->sum('expenses_minor'),
+                'members' => $breakdown->all(),
+            ];
+        }
+
+        return $series;
+    }
+
+    /**
+     * @param  array<int, int>  $memberIds
      * @return array{assets_minor: int, liabilities_minor: int, investments_minor: int, net_worth_minor: int}
      */
-    public function netWorth(Household $household): array
+    public function netWorth(Household $household, array $memberIds = []): array
     {
         $assets = 0;
         $liabilities = 0;
 
-        foreach ($household->accounts()->where('status', 'active')->get() as $account) {
+        $accounts = $household->accounts()
+            ->where('status', 'active')
+            ->when($memberIds !== [], fn (Builder $query) => $this->scopeAccountsToMembers($query, $memberIds))
+            ->get();
+
+        foreach ($accounts as $account) {
             $balance = $account->balanceMinor();
             $baseBalance = $this->exchange->convert($balance, $account->currency_code, $household->currency_code) ?? $balance;
 
@@ -113,6 +176,7 @@ class FinanceReports
 
         $investments = (int) InvestmentAsset::query()
             ->where('household_id', $household->id)
+            ->when($memberIds !== [], fn (Builder $query) => $query->whereIn('member_id', $memberIds))
             ->get()
             ->sum(fn (InvestmentAsset $asset) => $this->exchange->convert(
                 $asset->current_value_minor,
@@ -129,13 +193,15 @@ class FinanceReports
     }
 
     /**
+     * @param  array<int, int>  $memberIds
      * @return Collection<int, array{id: int, name: string, type: string, institution: string|null, currency_code: string, balance_minor: int, base_balance_minor: int, exchange_rate: float, is_liability: bool, member: string}>
      */
-    public function accountSummaries(Household $household): Collection
+    public function accountSummaries(Household $household, array $memberIds = []): Collection
     {
         return $household->accounts()
             ->with(['member', 'holders'])
             ->where('status', 'active')
+            ->when($memberIds !== [], fn (Builder $query) => $this->scopeAccountsToMembers($query, $memberIds))
             ->orderBy('name')
             ->get()
             ->map(function (Account $account) use ($household) {
@@ -161,15 +227,19 @@ class FinanceReports
     }
 
     /**
+     * @param  array<int, int>  $memberIds
      * @return Collection<int, array{id: int, name: string, amount_minor: int, spent_minor: int, base_amount_minor: int, base_spent_minor: int, currency_code: string, percent: int, period: string}>
      */
-    public function budgetProgress(Household $household): Collection
+    public function budgetProgress(Household $household, array $memberIds = []): Collection
     {
         return $household->budgets()
             ->where('is_active', true)
+            ->when($memberIds !== [], fn (Builder $query) => $query->where(function (Builder $query) use ($memberIds) {
+                $query->whereIn('member_id', $memberIds)->orWhereNull('member_id');
+            }))
             ->get()
-            ->map(function (Budget $budget) use ($household) {
-                $spent = $budget->spentMinor();
+            ->map(function (Budget $budget) use ($household, $memberIds) {
+                $spent = $budget->spentMinor($memberIds === [] ? null : $memberIds);
                 $currency = $budget->resolvedCurrency();
 
                 return [
@@ -192,13 +262,14 @@ class FinanceReports
      * A per-currency view so foreign earners and multi-currency accounts add up
      * to the same base-currency totals shown in the report summary.
      *
+     * @param  array<int, int>  $memberIds
      * @return array{transactions: Collection<int, array<string, mixed>>, holdings: Collection<int, array<string, mixed>>}
      */
-    public function currencyBreakdown(Household $household, CarbonImmutable $start, CarbonImmutable $end): array
+    public function currencyBreakdown(Household $household, CarbonImmutable $start, CarbonImmutable $end, array $memberIds = []): array
     {
         $members = $household->members()->with('user')->get()->keyBy('user_id');
 
-        $transactions = $this->settledTransactions($household)
+        $transactions = $this->settledTransactions($household, $memberIds)
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
             ->selectRaw('currency_code, member_id, COUNT(*) as transaction_count, SUM(amount_minor) as original_total, SUM(base_amount_minor) as base_total')
             ->groupBy('currency_code', 'member_id')
@@ -215,6 +286,7 @@ class FinanceReports
 
         $accounts = $household->accounts()
             ->where('status', 'active')
+            ->when($memberIds !== [], fn (Builder $query) => $this->scopeAccountsToMembers($query, $memberIds))
             ->get()
             ->groupBy('currency_code')
             ->map(fn (Collection $group, string $currency) => [
@@ -228,6 +300,7 @@ class FinanceReports
             ]);
 
         $investments = $household->investmentAssets()
+            ->when($memberIds !== [], fn (Builder $query) => $query->whereIn('member_id', $memberIds))
             ->get()
             ->groupBy('currency_code')
             ->map(fn (Collection $group, string $currency) => [
@@ -276,11 +349,30 @@ class FinanceReports
         ];
     }
 
-    protected function settledTransactions(Household $household): Builder
+    /**
+     * Share-scoped account visibility: an account belongs to the selected
+     * members when they are its primary owner or one of its holders.
+     *
+     * @param  Builder<Account>  $query
+     * @param  array<int, int>  $memberIds
+     */
+    protected function scopeAccountsToMembers(Builder $query, array $memberIds): void
+    {
+        $query->where(function (Builder $query) use ($memberIds) {
+            $query->whereIn('member_id', $memberIds)
+                ->orWhereHas('holders', fn (Builder $holders) => $holders->whereIn('users.id', $memberIds));
+        });
+    }
+
+    /**
+     * @param  array<int, int>  $memberIds
+     */
+    protected function settledTransactions(Household $household, array $memberIds = []): Builder
     {
         return Transaction::query()
             ->where('household_id', $household->id)
             ->whereIn('status', ['verified', 'reconciled'])
-            ->whereNotIn('type', ['transfer', 'investment']);
+            ->whereNotIn('type', ['transfer', 'investment'])
+            ->when($memberIds !== [], fn (Builder $query) => $query->whereIn('member_id', $memberIds));
     }
 }

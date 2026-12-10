@@ -88,13 +88,17 @@ class Budget extends Model
         return $this->currency_code ?? $this->household->currency_code;
     }
 
-    public function spentMinor(): int
+    /**
+     * @param  array<int, int>|null  $memberIds
+     */
+    public function spentMinor(?array $memberIds = null): int
     {
         [$start, $end] = $this->currentPeriod();
 
         $spentBase = (int) Transaction::query()
             ->where('household_id', $this->household_id)
             ->when($this->member_id, fn ($query) => $query->where('member_id', $this->member_id))
+            ->when($memberIds !== null && $memberIds !== [], fn ($query) => $query->whereIn('member_id', $memberIds))
             ->when($this->category_id, fn ($query) => $query->where('category_id', $this->category_id))
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
             ->where('type', 'expense')
