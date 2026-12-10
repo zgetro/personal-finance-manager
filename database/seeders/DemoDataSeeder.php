@@ -117,8 +117,10 @@ class DemoDataSeeder extends Seeder
     {
         $definitions = [
             'checking' => ['HDFC Salary Account', 'HDFC Bank', AccountType::Checking, $this->owner, 285000_00, '•••• 4821'],
+            'partner_checking' => ['Priya Salary Account', 'Axis Bank', AccountType::Checking, $this->partner, 142000_00, '•••• 6318'],
             'savings' => ['HDFC Savings', 'HDFC Bank', AccountType::Savings, $this->owner, 940000_00, '•••• 9930'],
             'card' => ['ICICI Credit Card', 'ICICI Bank', AccountType::CreditCard, $this->owner, 0, '•••• 7712'],
+            'partner_card' => ['Axis Credit Card', 'Axis Bank', AccountType::CreditCard, $this->partner, 0, '•••• 2046'],
             'cash' => ['Household Cash', null, AccountType::Cash, $this->partner, 18000_00, null],
             'loan' => ['Home Loan', 'SBI', AccountType::Loan, $this->owner, 4250000_00, '•••• 1104'],
             'brokerage' => ['Zerodha Investments', 'Zerodha', AccountType::Investment, $this->owner, 150000_00, null],
@@ -163,13 +165,17 @@ class DemoDataSeeder extends Seeder
     protected function seedMonth(array $accounts, CarbonImmutable $month): void
     {
         $checking = $accounts['checking'];
+        $partnerChecking = $accounts['partner_checking'];
         $savings = $accounts['savings'];
         $card = $accounts['card'];
+        $partnerCard = $accounts['partner_card'];
         $cash = $accounts['cash'];
         $brokerage = $accounts['brokerage'];
 
         $this->entry($checking, $month->copy()->day(1), 'Monthly salary — Acme Technologies', 18500000, 'Salary', 'credit', TransactionType::Income);
         $this->entry($checking, $month->copy()->day(12), 'Freelance design invoice', 2450000, 'Business income', 'credit', TransactionType::Income);
+        $this->entry($partnerChecking, $month->copy()->day(1), 'Monthly salary — Product Studio', 9200000, 'Salary', 'credit', TransactionType::Income);
+        $this->entry($partnerChecking, $month->copy()->day(14), 'Design workshop payout', 1850000, 'Business income', 'credit', TransactionType::Income);
         $this->entry($checking, $month->copy()->day(5), 'House rent', 4200000, 'Rent', 'debit', TransactionType::Expense);
         $this->entry($checking, $month->copy()->day(8), 'Electricity and water bill', 485000, 'Utilities', 'debit', TransactionType::Expense);
         $this->entry($checking, $month->copy()->day(9), 'Airtel broadband', 119900, 'Utilities', 'debit', TransactionType::Expense);
@@ -183,6 +189,12 @@ class DemoDataSeeder extends Seeder
         $this->entry($card, $month->copy()->day(22), 'Uber rides', random_int(280, 900) * 100, 'Transport', 'debit', TransactionType::Expense);
         $this->entry($card, $month->copy()->day(24), 'Apollo Pharmacy', random_int(350, 1800) * 100, 'Health', 'debit', TransactionType::Expense);
         $this->entry($card, $month->copy()->day(26), 'Netflix subscription', 64900, 'Entertainment', 'debit', TransactionType::Expense);
+        $this->entry($partnerCard, $month->copy()->day(4), 'DMart groceries', random_int(2200, 4800) * 100, 'Groceries', 'debit', TransactionType::Expense);
+        $this->entry($partnerCard, $month->copy()->day(7), 'Starbucks coffee', random_int(350, 850) * 100, 'Dining', 'debit', TransactionType::Expense);
+        $this->entry($partnerCard, $month->copy()->day(13), 'Myntra purchase', random_int(1500, 6500) * 100, 'Shopping', 'debit', TransactionType::Expense);
+        $this->entry($partnerCard, $month->copy()->day(19), 'Cult.fit membership', 249900, 'Health', 'debit', TransactionType::Expense);
+        $this->entry($partnerCard, $month->copy()->day(23), 'Metro and cab fares', random_int(700, 1800) * 100, 'Transport', 'debit', TransactionType::Expense);
+        $this->entry($partnerCard, $month->copy()->day(27), 'BookMyShow tickets', random_int(800, 2200) * 100, 'Entertainment', 'debit', TransactionType::Expense);
         $this->entry($cash, $month->copy()->day(4), 'Weekend market groceries', random_int(900, 2400) * 100, 'Groceries', 'debit', TransactionType::Expense);
         $this->entry($cash, $month->copy()->day(16), 'Local vegetables and fruit', random_int(400, 1000) * 100, 'Groceries', 'debit', TransactionType::Expense);
 
