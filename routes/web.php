@@ -2,6 +2,10 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Ai\AiAssistantController;
+use App\Http\Controllers\Assets\AssetAssignmentController;
+use App\Http\Controllers\Assets\AssetController;
+use App\Http\Controllers\Assets\AssetOwnershipController;
+use App\Http\Controllers\Assets\AssetValuationController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
@@ -19,6 +23,7 @@ use App\Http\Controllers\Settings\HouseholdController;
 use App\Http\Controllers\Settings\LicenseController;
 use App\Http\Controllers\Settings\PluginController;
 use App\Http\Controllers\Settings\PrivacyController;
+use App\Http\Controllers\Settings\SnapshotController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
@@ -91,6 +96,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('investments/{asset}/valuations', [InvestmentController::class, 'storeValuation'])->name('investments.valuations.store');
         Route::delete('investments/{asset}', [InvestmentController::class, 'destroy'])->name('investments.destroy');
 
+        Route::prefix('assets')->name('assets.')->group(function () {
+            Route::middleware('plugin.enabled:assets-net-worth')->group(function () {
+                Route::get('/', [AssetController::class, 'index'])->name('index');
+                Route::get('all', [AssetController::class, 'all'])->name('all');
+                Route::get('create', [AssetController::class, 'create'])->name('create');
+                Route::post('/', [AssetController::class, 'store'])->name('store');
+                Route::get('{asset}', [AssetController::class, 'show'])->name('show');
+                Route::patch('{asset}', [AssetController::class, 'update'])->name('update');
+                Route::post('{asset}/archive', [AssetController::class, 'archive'])->name('archive');
+
+                Route::post('{asset}/valuations', [AssetValuationController::class, 'store'])->name('valuations.store');
+                Route::post('{asset}/valuations/{valuation}/approve', [AssetValuationController::class, 'approve'])->name('valuations.approve');
+                Route::post('{asset}/valuations/{valuation}/reject', [AssetValuationController::class, 'reject'])->name('valuations.reject');
+
+                Route::post('{asset}/ownerships', [AssetOwnershipController::class, 'store'])->name('ownerships.store');
+                Route::delete('{asset}/ownerships/{ownership}', [AssetOwnershipController::class, 'destroy'])->name('ownerships.destroy');
+
+                Route::post('{asset}/assignments', [AssetAssignmentController::class, 'store'])->name('assignments.store');
+                Route::delete('{asset}/assignments/{assignment}', [AssetAssignmentController::class, 'destroy'])->name('assignments.destroy');
+            });
+        });
+
         Route::prefix('settings')->name('settings.')->group(function () {
             Route::get('household', [HouseholdController::class, 'edit'])->name('household.edit');
             Route::patch('household', [HouseholdController::class, 'update'])->name('household.update');
@@ -107,6 +134,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('plugins/{key}/check', [PluginController::class, 'check'])->name('plugins.check');
             Route::put('plugins/{key}/dependencies/{dependency}/key', [PluginController::class, 'storeDependencyKey'])->name('plugins.dependencies.key.store');
             Route::delete('plugins/{key}/dependencies/{dependency}/key', [PluginController::class, 'destroyDependencyKey'])->name('plugins.dependencies.key.destroy');
+
+            Route::prefix('backups')
+                ->name('backups.')
+                ->middleware('plugin.enabled:backups-snapshots')
+                ->group(function () {
+                    Route::get('/', [SnapshotController::class, 'index'])->name('index');
+                    Route::post('/', [SnapshotController::class, 'store'])->name('store');
+                    Route::patch('schedule', [SnapshotController::class, 'updateSchedule'])->name('schedule.update');
+                    Route::get('{snapshot}/download', [SnapshotController::class, 'download'])->name('download');
+                    Route::patch('{snapshot}/pin', [SnapshotController::class, 'togglePin'])->name('pin');
+                    Route::delete('{snapshot}', [SnapshotController::class, 'destroy'])->name('destroy');
+                    Route::get('{snapshot}/preflight', [SnapshotController::class, 'preflight'])->name('preflight');
+                    Route::post('{snapshot}/restore', [SnapshotController::class, 'restore'])->name('restore');
+                    Route::post('restores/{restore}/undo', [SnapshotController::class, 'undo'])->name('undo');
+                });
 
             Route::get('license', [LicenseController::class, 'index'])->name('license.index');
             Route::post('license', [LicenseController::class, 'store'])->name('license.store');

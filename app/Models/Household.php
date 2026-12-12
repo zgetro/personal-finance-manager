@@ -113,6 +113,14 @@ class Household extends Model
     }
 
     /**
+     * @return HasMany<Asset, $this>
+     */
+    public function assets(): HasMany
+    {
+        return $this->hasMany(Asset::class);
+    }
+
+    /**
      * @return HasMany<AuditLog, $this>
      */
     public function auditLogs(): HasMany
@@ -126,6 +134,30 @@ class Household extends Model
     public function license(): HasOne
     {
         return $this->hasOne(HouseholdLicense::class);
+    }
+
+    /**
+     * @return HasMany<Snapshot, $this>
+     */
+    public function snapshots(): HasMany
+    {
+        return $this->hasMany(Snapshot::class);
+    }
+
+    /**
+     * @return HasOne<SnapshotSchedule, $this>
+     */
+    public function snapshotSchedule(): HasOne
+    {
+        return $this->hasOne(SnapshotSchedule::class);
+    }
+
+    /**
+     * @return HasMany<SnapshotRestore, $this>
+     */
+    public function snapshotRestores(): HasMany
+    {
+        return $this->hasMany(SnapshotRestore::class);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\EnsureHousehold;
+use App\Http\Middleware\EnsurePluginEnabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'household' => EnsureHousehold::class,
             'api.token' => AuthenticateApiToken::class,
+            'plugin.enabled' => EnsurePluginEnabled::class,
         ]);
 
         $middleware->web(append: [

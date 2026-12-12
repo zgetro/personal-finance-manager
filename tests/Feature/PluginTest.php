@@ -61,7 +61,7 @@ test('the plugin page lists multi-currency support and its dependency', function
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/plugins')
-            ->has('plugins', 1)
+            ->has('plugins', 3)
             ->where('plugins.0.key', 'multi-currency')
             ->where('plugins.0.is_third_party', false)
             ->where('plugins.0.is_enabled', false)

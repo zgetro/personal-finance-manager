@@ -13,6 +13,7 @@ import { index as aiRules } from '@/routes/settings/ai/rules';
 import { index as aiRouting } from '@/routes/settings/ai/routing';
 import { index as aiUsage } from '@/routes/settings/ai/usage';
 import { index as apiTokens } from '@/routes/settings/api-tokens';
+import { index as backupsIndex } from '@/routes/settings/backups';
 import { edit as editHousehold } from '@/routes/settings/household';
 import { index as licenseIndex } from '@/routes/settings/license';
 import { index as pluginsIndex } from '@/routes/settings/plugins';
@@ -64,16 +65,25 @@ const baseSidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { ai } = usePage<{
+    const { ai, pluginState } = usePage<{
         ai: {
             can_manage: boolean;
             can_review: boolean;
             can_view_usage: boolean;
         };
+        pluginState?: {
+            backups?: {
+                enabled?: boolean;
+                manage?: boolean;
+            };
+        };
     }>().props;
 
     const sidebarNavItems: NavItem[] = [
         ...baseSidebarNavItems,
+        ...(pluginState?.backups?.enabled && pluginState.backups.manage
+            ? [{ title: 'Backups', href: backupsIndex(), icon: null }]
+            : []),
         ...(ai.can_manage
             ? [
                   { title: 'AI Integrations', href: aiIndex(), icon: null },

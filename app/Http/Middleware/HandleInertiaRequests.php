@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Plugins\AssetsNetWorthPlugin;
+use App\Plugins\BackupSnapshotPlugin;
+use App\Plugins\PluginManager;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -59,6 +62,17 @@ class HandleInertiaRequests extends Middleware
                 'country_code' => $household->country_code,
                 'timezone' => $household->timezone,
             ] : null,
+            'pluginState' => [
+                'assets' => [
+                    'enabled' => $household !== null
+                        && app(PluginManager::class)->isEnabled(AssetsNetWorthPlugin::KEY),
+                ],
+                'backups' => [
+                    'enabled' => $household !== null
+                        && app(PluginManager::class)->isEnabled(BackupSnapshotPlugin::KEY),
+                    'manage' => (bool) $membership?->isAdmin(),
+                ],
+            ],
             'newToken' => $request->session()->get('new_token'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

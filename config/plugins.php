@@ -1,5 +1,7 @@
 <?php
 
+use App\Plugins\AssetsNetWorthPlugin;
+use App\Plugins\BackupSnapshotPlugin;
 use App\Plugins\CurrencyExchangePlugin;
 
 return [
@@ -17,6 +19,8 @@ return [
 
     'definitions' => [
         CurrencyExchangePlugin::class,
+        AssetsNetWorthPlugin::class,
+        BackupSnapshotPlugin::class,
     ],
 
     /*

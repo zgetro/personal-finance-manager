@@ -1,8 +1,9 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     BarChart3,
     KeyRound,
+    Landmark,
     LayoutGrid,
     LineChart,
     PiggyBank,
@@ -28,6 +29,11 @@ import {
 } from '@/components/ui/sidebar';
 import { index as accountsIndex } from '@/routes/accounts';
 import { index as aiIndex } from '@/routes/ai';
+import {
+    all as assetsAll,
+    create as assetsCreate,
+    index as assetsIndex,
+} from '@/routes/assets';
 import { index as budgetsIndex } from '@/routes/budgets';
 import { index as categoriesIndex } from '@/routes/categories';
 import { dashboard } from '@/routes';
@@ -83,6 +89,25 @@ const mainNavItems: NavItem[] = [
         icon: LineChart,
     },
     {
+        title: 'Assets',
+        href: assetsIndex(),
+        icon: Landmark,
+        children: [
+            {
+                title: 'Overview',
+                href: assetsIndex(),
+            },
+            {
+                title: 'All assets',
+                href: assetsAll(),
+            },
+            {
+                title: 'Add asset',
+                href: assetsCreate(),
+            },
+        ],
+    },
+    {
         title: 'Reports',
         href: reportsIndex(),
         icon: BarChart3,
@@ -110,6 +135,15 @@ const mainNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
+    const { props } = usePage<{
+        pluginState?: { assets?: { enabled?: boolean } };
+    }>();
+
+    const assetsEnabled = Boolean(props.pluginState?.assets?.enabled);
+    const navItems = assetsEnabled
+        ? mainNavItems
+        : mainNavItems.filter((item) => item.title !== 'Assets');
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -125,7 +159,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={navItems} />
             </SidebarContent>
 
             <SidebarFooter>

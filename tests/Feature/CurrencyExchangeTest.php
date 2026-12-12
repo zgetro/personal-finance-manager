@@ -127,7 +127,7 @@ test('the plugin is registered as first-party with a third-party dependency', fu
     $manager = app(PluginManager::class);
     $plugins = $manager->all();
 
-    expect($plugins)->toHaveCount(1)
+    expect($plugins)->toHaveCount(3)
         ->and($plugins->first()->key)->toBe('multi-currency')
         ->and($plugins->first()->is_enabled)->toBeFalse()
         ->and($plugins->first()->is_third_party)->toBeFalse();

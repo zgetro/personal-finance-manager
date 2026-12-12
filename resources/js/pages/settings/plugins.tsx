@@ -1,9 +1,10 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Activity,
     CircleAlert,
     CircleCheck,
     CircleX,
+    DatabaseBackup,
     ExternalLink,
     KeyRound,
     PlugZap,
@@ -18,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { index as backupsIndex } from '@/routes/settings/backups';
 import { check, index, toggle } from '@/routes/settings/plugins';
 import {
     destroy as destroyApiKey,
@@ -114,7 +116,13 @@ function StatusIcon({ status }: { status: string }) {
     return <CircleAlert className="size-4" />;
 }
 
-function StatusPill({ status, message }: { status: string; message?: string | null }) {
+function StatusPill({
+    status,
+    message,
+}: {
+    status: string;
+    message?: string | null;
+}) {
     return (
         <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${statusStyles[status] ?? statusStyles.unknown}`}
@@ -150,7 +158,9 @@ function DependencyCard({
     };
 
     const removeKey = () => {
-        if (!window.confirm(`Remove the saved API key for ${dependency.name}?`)) {
+        if (
+            !window.confirm(`Remove the saved API key for ${dependency.name}?`)
+        ) {
             return;
         }
 
@@ -170,7 +180,9 @@ function DependencyCard({
                             <Badge variant="secondary">Third-party</Badge>
                         )}
                         <Badge
-                            variant={dependency.is_free ? 'outline' : 'destructive'}
+                            variant={
+                                dependency.is_free ? 'outline' : 'destructive'
+                            }
                         >
                             {dependency.is_free ? 'Free tier' : 'Paid API'}
                         </Badge>
@@ -270,9 +282,7 @@ function DependencyCard({
                                     }
                                     placeholder="Paste the provider API key"
                                 />
-                                <InputError
-                                    message={keyForm.errors.api_key}
-                                />
+                                <InputError message={keyForm.errors.api_key} />
                             </div>
                             <Button
                                 type="submit"
@@ -333,7 +343,11 @@ export default function PluginsSettings({
     };
 
     const runCheck = (plugin: Plugin) => {
-        router.post(check({ key: plugin.key }).url, {}, { preserveScroll: true });
+        router.post(
+            check({ key: plugin.key }).url,
+            {},
+            { preserveScroll: true },
+        );
     };
 
     return (
@@ -468,15 +482,30 @@ export default function PluginsSettings({
                                 />
 
                                 {canManage && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={!plugin.is_enabled}
-                                        onClick={() => runCheck(plugin)}
-                                    >
-                                        <RefreshCw className="size-3.5" />
-                                        Check API status
-                                    </Button>
+                                    <div className="flex flex-wrap gap-2">
+                                        {plugin.key === 'backups-snapshots' &&
+                                            plugin.is_enabled && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    asChild
+                                                >
+                                                    <Link href={backupsIndex()}>
+                                                        <DatabaseBackup className="size-3.5" />
+                                                        Open backups
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={!plugin.is_enabled}
+                                            onClick={() => runCheck(plugin)}
+                                        >
+                                            <RefreshCw className="size-3.5" />
+                                            Check API status
+                                        </Button>
+                                    </div>
                                 )}
                             </div>
 
@@ -526,8 +555,8 @@ export default function PluginsSettings({
                                             {plugin.usage.calls_24h} calls / 24h
                                         </span>
                                         <span className="rounded-full border px-2 py-0.5">
-                                            {plugin.usage.failures_24h} failed
-                                            / 24h
+                                            {plugin.usage.failures_24h} failed /
+                                            24h
                                         </span>
                                         <span>
                                             Last call:{' '}
